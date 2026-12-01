@@ -215,6 +215,8 @@ main { padding: 0 16px 80px; }
 .section-head:hover { background: var(--soft); }
 .section-head .count { color: var(--muted); font-weight: 500; font-size: 12px; }
 .section:not(.collapsed) > .section-head .caret { transform: rotate(90deg); }
+.focus-section { border-left: 3px solid var(--accent, #2f6fed); padding-left: 6px; border-radius: 4px; }
+.focus-section.over > .section-head .count { color: #e5484d; font-weight: 700; }
 .section-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--line); border-radius: 8px; margin: 6px 0; }
 
 .thread { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; position: relative; }
@@ -964,10 +966,11 @@ const FOCUS_ENABLED = false;
 const STATUSES = ['active', 'waiting', 'blocked', 'idea', 'done'];
 const FILTERS = ['open', 'all'].concat(STATUSES);
 const KINDS = { task: 'Subtasks', note: 'Notes', decision: 'Decisions' };
-const SECTIONS = [{ id: 'ongoing', label: 'Ongoing' }, { id: 'now', label: 'Now' }, { id: 'later', label: 'Later' }];
+const SECTIONS = [{ id: 'ongoing', label: 'Ongoing' }, { id: 'focus', label: 'Focus' }, { id: 'now', label: 'Now' }, { id: 'later', label: 'Later' }];
+const FOCUS_LIMIT = 3;
 const LANES = [
   { id: 'left', label: 'Ongoing', sections: ['ongoing'], drop: 'ongoing', collapsible: true },
-  { id: 'right', label: 'Current', sections: ['now', 'later'], drop: 'now', collapsible: false },
+  { id: 'right', label: 'Current', sections: ['focus', 'now', 'later'], drop: 'now', collapsible: false },
 ];
 const COLHEAD = '<div class="grid colhead"><span></span><span></span><span>Thread</span><span>Status</span><span>Progress</span><span class="next">Next</span><span class="latest">Latest note</span><span class="updated">Updated</span></div>';
 const SECTION_IDS = SECTIONS.map((s) => s.id);
@@ -1893,9 +1896,12 @@ function groupedRowsHtml(list) {
 
 function sectionHtml(s, list, bare) {
   const collapsed = !bare && ui.collapsedSections.has(s.id);
-  const empty = s.id === 'ongoing' ? 'Drag long-running threads here.' : 'Nothing here. Drag threads in.';
-  return '<div class="section' + (collapsed ? ' collapsed' : '') + (bare ? ' bare' : '') + '" data-section="' + s.id + '">'
-    + (bare ? '' : '<div class="section-head" data-action="toggle-section"><span class="caret"></span><span>' + s.label + '</span><span class="count">' + list.length + '</span></div>')
+  const isFocus = s.id === 'focus';
+  const empty = s.id === 'ongoing' ? 'Drag long-running threads here.' : isFocus ? 'Drag up to ' + FOCUS_LIMIT + ' threads here to focus on.' : 'Nothing here. Drag threads in.';
+  const over = isFocus && list.length > FOCUS_LIMIT;
+  const count = isFocus ? list.length + '/' + FOCUS_LIMIT : list.length;
+  return '<div class="section' + (collapsed ? ' collapsed' : '') + (bare ? ' bare' : '') + (isFocus ? ' focus-section' : '') + (over ? ' over' : '') + '" data-section="' + s.id + '">'
+    + (bare ? '' : '<div class="section-head" data-action="toggle-section"><span class="caret"></span><span>' + s.label + '</span><span class="count"' + (over ? ' title="More than ' + FOCUS_LIMIT + ' — consider moving some to Now"' : '') + '>' + count + '</span></div>')
     + (collapsed ? '' : list.length ? groupedRowsHtml(list) : '<div class="section-empty">' + empty + '</div>')
     + '</div>';
 }
