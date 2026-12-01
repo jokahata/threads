@@ -876,6 +876,55 @@ body.people-view #scratch, body.people-view #inbox, body.people-view #timeline, 
   .pp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-due { display: block; margin-left: 0; }
 }
+.thread.mini { margin: 4px 0; }
+.mini-row { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 12px; cursor: default; }
+.mini-row .title { flex: 1; font-weight: 500; }
+.mini-row .title[draggable="true"] { padding: 3px 0; }
+.mini-check { width: 16px; height: 16px; flex: none; margin: 0; cursor: pointer; accent-color: var(--done); }
+.thread.mini.done .title-text { text-decoration: line-through; color: var(--muted); }
+.mini-tag { flex: none; font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; opacity: .7; }
+.mini-btn { flex: none; opacity: 0; border: 0; background: none; padding: 2px; color: var(--muted); display: inline-flex; }
+.mini-row .x { flex: none; opacity: 0; border: 0; background: none; color: var(--muted); padding: 2px 6px; }
+.mini-row:hover .mini-btn, .mini-row:hover .x { opacity: .8; }
+@media (hover: none) { .mini-btn, .mini-row .x { opacity: .6; } }
+#newQuick .kbd { color: var(--muted); }
+body.people-view #newQuick { display: none; }
+.doing { margin: 12px 0 14px; }
+.doing-head { display: flex; gap: 8px; align-items: baseline; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 4px 5px; }
+.doing-head .hint { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.doing-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.slot { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--pc, var(--accent)); border-radius: 10px; padding: 8px 10px; min-height: 66px; display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; }
+.slot.empty { border: 1.5px dashed var(--line); background: transparent; flex-direction: row; align-items: center; justify-content: center; gap: 8px; color: var(--muted); flex-wrap: wrap; }
+.slot.drop-into { outline: none; border-color: var(--accent); border-style: solid; background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.slot.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
+.slot-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.slot-top .grip { flex: none; height: 18px; opacity: .35; }
+.slot-title { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.slot.mini .slot-title { cursor: default; font-weight: 600; }
+.slot-prog { flex: none; color: var(--muted); font-size: 11px; }
+.slot-next { display: flex; gap: 7px; align-items: center; font-size: 12.5px; min-width: 0; padding-left: 21px; }
+.slot-next input { flex: none; margin: 0; }
+.slot-next-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.slot-n { font-weight: 800; font-size: 18px; opacity: .3; }
+.slot select { font-size: 12px; max-width: 140px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); }
+.slot .x { flex: none; border: 0; background: none; color: var(--muted); padding: 0 4px; opacity: .35; }
+.slot:hover .x { opacity: 1; }
+@media (hover: none) { .slot .x { opacity: .7; } }
+.doing-detail { margin: 10px 0 0; }
+@media (max-width: 900px) {
+  .doing-slots { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .slot { min-height: 0; }
+  .slot.empty { justify-content: flex-start; padding: 6px 10px; }
+  .doing { margin: 10px 0 10px; }
+}
+@media (max-width: 700px) {
+  .mini-tag { display: none; }
+  #newQuick .kbd { display: none; }
+}
+@media (min-width: 701px) and (max-width: 1599px) {
+  #newThread .kbd { display: none; }
+  #search { flex-basis: 80px; }
+}
 </style>
 </head>
 <body>
@@ -891,6 +940,7 @@ body.people-view #scratch, body.people-view #inbox, body.people-view #timeline, 
   <span id="focus"></span>
   <button id="spend" class="hidden" data-action="spend-info"></button>
   <span id="sync"></span>
+  <button id="newQuick" title="Quick one-line task ( q )">+ Quick</button>
   <button id="newThread" class="primary">+ New<span class="kbd"> thread ( n )</span></button>
 </header>
 <div id="focusPanel" class="hidden"></div>
@@ -1042,6 +1092,7 @@ function normThread(r) {
     section: SECTION_IDS.includes(r.section) ? r.section : 'now',
     start: ymdOf(r.start), due: ymdOf(r.due), dim: isTrue(r.dim), star: isTrue(r.star), project: String(r.project || ''), slug: String(r.slug || ''),
     after: String(r.after || '').split(',').map((x) => x.trim()).filter(Boolean), pin: isTrue(r.pin),
+    mini: isTrue(r.mini), slot: [1, 2, 3].includes(num(r.slot, 0)) ? num(r.slot, 0) : 0,
   };
 }
 
@@ -1483,8 +1534,8 @@ function renderTimeline(list) {
 function lanesHtml(list) {
   const cls = LANES.filter((l) => isLaneCollapsed(l)).map((l) => ' ' + l.id + '-collapsed').join('');
   const pinned = viewProjectId() ? [] : list.filter((t) => t.pin);
-  const rest = viewProjectId() ? list : list.filter((t) => !t.pin);
-  return '<div class="lanes' + cls + '">' + LANES.map((lane) => laneHtml(lane, rest, pinned)).join('') + '</div>';
+  const rest = viewProjectId() ? list : list.filter((t) => !t.pin && !t.slot);
+  return doingHtml() + '<div class="lanes' + cls + '">' + LANES.map((lane) => laneHtml(lane, rest, pinned)).join('') + '</div>';
 }
 
 function pinnedHtml(pinned) {
@@ -1850,6 +1901,7 @@ function sectionHtml(s, list, bare) {
 }
 
 function threadHtml(t, inDetail) {
+  if (t.mini && inDetail !== true) return miniThreadHtml(t);
   const open = inDetail === true || ui.expanded.has(t.id);
   const proj = projectById(t.project);
   const subs = itemsOf(t.id, 'task');
@@ -1913,6 +1965,7 @@ function panelHtml(t) {
     }).join('') : '')
     + '<span class="spacer"></span>'
     + SECTIONS.filter((s) => s.id !== t.section).map((s) => '<button data-action="move-section" data-section="' + s.id + '">Move to ' + s.label + '</button>').join('')
+    + (itemsOf(t.id, 'task').length <= 1 && !itemsOf(t.id, 'note').length && !itemsOf(t.id, 'decision').length ? '<button data-action="mini-collapse" title="Show as a one-line quick task">Make quick</button>' : '')
     + '<button data-action="dim">' + (t.dim ? 'Undim' : 'Dim') + '</button>'
     + '<button data-action="rename">Rename</button>'
     + mergeOptionsHtml(t)
@@ -4300,6 +4353,12 @@ function dropTarget(e) {
     return { el: card, cls: 'drop-into', info: { projectParent: card.dataset.project } };
   }
   if (drag.type === 'thread') {
+    const slotEl = e.target.closest('[data-slot]');
+    if (slotEl) {
+      const st = threadById(drag.id);
+      if (!st || st.slot === Number(slotEl.dataset.slot)) return null;
+      return { el: slotEl, cls: 'drop-into', info: { slot: Number(slotEl.dataset.slot) } };
+    }
     const card = e.target.closest('.project');
     if (card) {
       const t = threadById(drag.id);
@@ -4417,6 +4476,11 @@ function performDrop() {
     return i && addReview(i.link);
   }
   if (d.type === 'project') return info.projectParent !== undefined ? nestProject(d.id, info.projectParent) : moveProject(d.id, info.projectTarget, info.before);
+  if (d.type === 'thread' && info.slot) return setSlot(d.id, info.slot);
+  if (d.type === 'thread' && (info.section || info.targetId)) {
+    const st = threadById(d.id);
+    if (st && st.slot) clearSlot(st.id);
+  }
   if (d.type === 'thread' && info.project) return setThreadProject(d.id, info.project);
   if (d.type === 'thread' && info.section) moveThreadToSection(d.id, info.section);
   else if (d.type === 'thread') moveThread(d.id, info.targetId, info.before);
@@ -4791,6 +4855,7 @@ document.addEventListener('click', (e) => {
   }
   if (action === 'board-import') return importBoard(actEl.dataset.import);
   if (action.startsWith('pp-')) return peopleAction(action, actEl);
+  if (/^(mini|slot)-/.test(action)) return threads2Action(action, actEl);
   if (action === 'view-lists' || action === 'view-threads' || action === 'view-people') {
     location.hash = action === 'view-lists' ? '#lists' : action === 'view-people' ? '#people' : '';
     if (action === 'view-threads' && location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -4895,6 +4960,7 @@ document.addEventListener('mousedown', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pp) return peopleChange(el);
+  if (el.dataset.action === 'slot-pick') return el.value && setSlot(el.value, Number(el.dataset.slot));
   if (el.dataset.action === 'track-session' && el.value) {
     const [kind, id] = el.value.split(':');
     return trackSession(el.dataset.session, kind === 't' ? { threadId: id } : { projectId: id });
@@ -4945,6 +5011,7 @@ document.addEventListener('change', (e) => {
   if (el.dataset.action === 'status') {
     const t = threadById(el.closest('.thread').dataset.thread);
     t.status = el.value;
+    if (t.status === 'done' && t.slot) clearSlot(t.id);
     saveThread(t);
     return render();
   }
@@ -5056,6 +5123,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'n') { e.preventDefault(); newThread(); }
+  if (e.key === 'q') { e.preventDefault(); newQuickThread(); }
   if (e.key === '/') { e.preventDefault(); document.getElementById('search').focus(); }
 });
 
@@ -5174,6 +5242,7 @@ document.addEventListener('focusout', (e) => {
 });
 
 document.getElementById('newThread').addEventListener('click', newThread);
+document.getElementById('newQuick').addEventListener('click', newQuickThread);
 document.getElementById('undo').addEventListener('click', undoDelete);
 document.getElementById('expandAll').addEventListener('click', () => {
   visibleThreads().forEach((t) => ui.expanded.add(t.id));
@@ -5858,6 +5927,168 @@ function peopleKey(e) {
     e.preventDefault();
     const q = document.querySelector('[data-pp="q"]');
     if (q) q.focus();
+  }
+}
+
+// ---------------------------------------------------------------- Quick threads and "Doing now" slots
+let doingOpen = '';
+const EXPAND_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 8.5 7.5"/><path d="M6.5 13.5h-4v-4"/><path d="M2.5 13.5l5-5"/></svg>';
+
+function miniThreadHtml(t) {
+  const proj = projectById(t.project);
+  const done = t.status === 'done';
+  const editing = editingThread === t.id;
+  const title = editing
+    ? '<form class="title-form" data-title-form="' + t.id + '"><input class="title-input" data-focus="title:' + t.id + '" value="' + esc(t.title) + '" placeholder="Quick task" enterkeyhint="done"></form>'
+    : '<span class="title-text" title="' + esc(t.title) + '">' + (t.title ? esc(t.title) : '<span class="muted">Untitled</span>') + '</span>';
+  return '<section class="thread mini' + (done ? ' done' : '') + (t.dim ? ' dimmed' : '') + (proj ? ' has-project' : '') + '" data-thread="' + t.id + '"' + (proj ? ' style="--pc:' + proj.color + '"' : '') + '>'
+    + '<div class="row mini-row">'
+    + '<span class="grip" draggable="true" data-drag="thread" data-id="' + t.id + '" title="Drag to reorder, or into a Doing slot"></span>'
+    + '<input type="checkbox" class="mini-check" data-action="mini-check" data-id="' + t.id + '"' + (done ? ' checked' : '') + ' title="Done">'
+    + (editing ? '<div class="title">' + title + '</div>'
+      : '<div class="title" draggable="true" data-drag="thread" data-id="' + t.id + '" title="Double-click to rename">' + title + '</div>')
+    + (t.due ? '<span class="due-badge' + (isOverdue(t.due, done) ? ' overdue' : '') + '" title="Due ' + fmtDay(t.due) + '">' + fmtDay(t.due) + '</span>' : '')
+    + (proj ? '<button class="pchip" data-action="open-project" data-project="' + proj.id + '" draggable="false" style="--pc:' + proj.color + '" title="Open project ' + esc(projectPath(proj)) + '"><span class="pdot"></span><span class="pchip-name">' + esc(proj.name) + '</span></button>' : '')
+    + '<span class="mini-tag">quick</span>'
+    + '<button class="mini-btn" data-action="mini-expand" data-id="' + t.id + '" draggable="false" title="Turn into a full thread (subtasks, notes, decisions)">' + EXPAND_SVG + '</button>'
+    + '<button class="x" data-action="delete-thread" draggable="false" title="Delete">x</button>'
+    + '</div></section>';
+}
+
+function newQuickThread() {
+  if (isListsView() || isPeopleView()) history.replaceState(null, '', location.pathname + location.search);
+  const min = threads.filter((t) => t.section === 'now').reduce((m, t) => Math.min(m, t.position), 1);
+  const t = { id: uid(), title: '', status: 'active', position: min - 1, created: now(), updated: now(), section: 'now', project: viewProjectId(), mini: true, slot: 0 };
+  threads.push(t);
+  ui.collapsedSections.delete('now');
+  if (ui.filter !== 'open' && ui.filter !== 'all' && ui.filter !== 'active') ui.filter = 'open';
+  document.getElementById('search').value = '';
+  saveUi();
+  editingThread = t.id;
+  pendingFocus = 'title:' + t.id;
+  render();
+}
+
+function setThreadDone(id, done) {
+  const t = threadById(id);
+  if (!t) return;
+  const prev = { status: t.status, slot: t.slot };
+  t.status = done ? 'done' : prev.status === 'done' ? 'active' : prev.status;
+  if (done && t.slot) {
+    t.slot = 0;
+    if (doingOpen === t.id) doingOpen = '';
+  }
+  saveThread(t);
+  if (done) {
+    undoAction = () => {
+      t.status = prev.status;
+      t.slot = prev.slot && !threads.some((x) => x !== t && x.slot === prev.slot) ? prev.slot : 0;
+      saveThread(t);
+    };
+    showToast('Done: ' + (t.title || 'Untitled') + (prev.slot ? ' (slot freed)' : ''));
+  }
+  render();
+}
+
+function slotThreads() {
+  const m = {};
+  threads.forEach((t) => { if (t.slot && !m[t.slot]) m[t.slot] = t; });
+  return m;
+}
+
+function setSlot(id, n) {
+  const t = threadById(id);
+  if (!t || !n) return;
+  const cur = threads.find((x) => x !== t && x.slot === n);
+  if (cur) {
+    cur.slot = t.slot || 0;
+    saveThread(cur);
+  }
+  t.slot = n;
+  if (t.status === 'done') t.status = 'active';
+  saveThread(t);
+  render();
+}
+
+function clearSlot(id) {
+  const t = threadById(id);
+  if (!t || !t.slot) return;
+  t.slot = 0;
+  if (doingOpen === id) doingOpen = '';
+  saveThread(t);
+}
+
+function slotCardHtml(t, n) {
+  const proj = projectById(t.project);
+  const subs = itemsOf(t.id, 'task');
+  const next = subs.find((i) => !i.done);
+  const done = subs.filter((i) => i.done).length;
+  return '<div class="slot' + (doingOpen === t.id ? ' on' : '') + (t.mini ? ' mini' : '') + '" data-slot="' + n + '"' + (proj ? ' style="--pc:' + proj.color + '"' : '') + '>'
+    + '<div class="slot-top"><span class="grip" draggable="true" data-drag="thread" data-id="' + t.id + '" title="Drag to another slot, or back into a list"></span>'
+    + (t.mini ? '<input type="checkbox" class="mini-check" data-action="mini-check" data-id="' + t.id + '" title="Done">' : '<span class="pin-status s-' + t.status + '" title="' + t.status + '"></span>')
+    + '<span class="slot-title"' + (t.mini ? '' : ' data-action="slot-open" data-id="' + t.id + '" title="Open"') + '>' + (t.title ? esc(t.title) : '<span class="muted">Untitled</span>') + '</span>'
+    + (subs.length ? '<span class="slot-prog">' + done + '/' + subs.length + '</span>' : '')
+    + '<button class="x" data-action="slot-clear" data-id="' + t.id + '" title="Take out of Doing">x</button></div>'
+    + (t.mini ? '' : '<div class="slot-next">' + (next
+      ? '<input type="checkbox" data-action="slot-next-check" data-id="' + next.id + '" title="Check off this subtask"><span class="slot-next-text" data-action="slot-open" data-id="' + t.id + '">' + linkify(firstLine(next.text)) + '</span>'
+      : '<span class="muted slot-next-text" data-action="slot-open" data-id="' + t.id + '">' + (subs.length ? 'All subtasks done' : 'No subtasks yet') + '</span>') + '</div>')
+    + '</div>';
+}
+
+function doingHtml() {
+  if (viewProjectId()) return '';
+  const m = slotThreads();
+  const cands = sortedThreads().filter((t) => !t.slot && t.status !== 'done');
+  const open = doingOpen && threadById(doingOpen);
+  if (doingOpen && (!open || !open.slot)) doingOpen = '';
+  return '<div class="doing"><div class="doing-head"><span>Doing now</span><span class="hint">Drag a thread into a slot</span></div>'
+    + '<div class="doing-slots">' + [1, 2, 3].map((n) => (m[n] ? slotCardHtml(m[n], n)
+      : '<div class="slot empty" data-slot="' + n + '"><span class="slot-n">' + n + '</span><span class="slot-drop">Drop a thread here</span>'
+        + (cands.length ? '<select data-action="slot-pick" data-slot="' + n + '" title="Pick a thread for this slot"><option value="">or pick...</option>' + cands.map((t) => '<option value="' + t.id + '">' + esc((t.mini ? '- ' : '') + (t.title || 'Untitled')) + '</option>').join('') + '</select>' : '')
+        + '</div>')).join('') + '</div>'
+    + (doingOpen && threadById(doingOpen) ? '<div class="pin-detail doing-detail"><div class="pin-detail-head"><span class="muted">Doing</span><span class="spacer"></span><button class="x" data-action="slot-close" title="Close">x</button></div>' + threadHtml(threadById(doingOpen), true) + '</div>' : '')
+    + '</div>';
+}
+
+function threads2Action(action, el) {
+  if (action === 'mini-check') return setThreadDone(el.dataset.id, el.checked);
+  if (action === 'mini-expand') {
+    const t = threadById(el.dataset.id);
+    if (!t) return;
+    t.mini = false;
+    ui.expanded.add(t.id);
+    saveUi();
+    saveThread(t);
+    return render();
+  }
+  if (action === 'mini-collapse') {
+    const t = threadById(el.closest('.thread').dataset.thread);
+    if (!t) return;
+    t.mini = true;
+    ui.expanded.delete(t.id);
+    if (doingOpen === t.id) doingOpen = '';
+    saveUi();
+    saveThread(t);
+    return render();
+  }
+  if (action === 'slot-open') {
+    doingOpen = doingOpen === el.dataset.id ? '' : el.dataset.id;
+    return render();
+  }
+  if (action === 'slot-close') {
+    doingOpen = '';
+    return render();
+  }
+  if (action === 'slot-clear') {
+    clearSlot(el.dataset.id);
+    return render();
+  }
+  if (action === 'slot-next-check') {
+    const i = itemById(el.dataset.id);
+    if (!i) return;
+    i.done = true;
+    saveItem(i);
+    return render();
   }
 }
 
