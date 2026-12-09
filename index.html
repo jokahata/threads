@@ -862,6 +862,41 @@ body.people-view #scratch, body.people-view #inbox, body.people-view #timeline, 
 .pp-lvl { display: inline-flex; gap: 2px; align-items: center; margin-left: 2px; }
 .pp-lvl i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
 .pp-lvl i.on { background: var(--accent); }
+.jj-compose { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.jj-compose.editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); margin: 0; }
+.jj-compose textarea { width: 100%; font-size: 14px; min-height: 52px; }
+.jj-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jj-row select { max-width: 260px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+.jj-cover-opt { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.jj-people { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.jj-people .pp-chip { max-width: none; display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; }
+.jj-people .x { border: 0; background: none; color: var(--muted); padding: 0 4px; font-size: 12px; }
+.jj-people input { flex: 1; min-width: 140px; font-size: 13px; }
+.jj-actions { display: flex; align-items: center; gap: 8px; }
+.jj-actions .muted { font-size: 11px; }
+.jj-list { display: flex; flex-direction: column; gap: 6px; }
+.jj-entry { background: var(--soft); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.pp-ev.jj-tl .jj-entry { background: none; padding: 0; }
+.jj-person-list .jj-entry, .pp-person .jj-list .jj-entry { background: var(--panel); border: 1px solid var(--line); }
+.jj-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 12px; }
+.jj-date { color: var(--muted); }
+.jj-kind { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--idea); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
+.jj-who, .jj-ev { font-size: 12px; font-weight: 600; padding: 0; color: var(--text); }
+.jj-ev { color: var(--accent); font-weight: 500; }
+.jj-tools { display: inline-flex; gap: 8px; opacity: .55; }
+.jj-entry:hover .jj-tools, .jj-tools:focus-within { opacity: 1; }
+.jj-tools .linkish { font-size: 12px; padding: 0; }
+.jj-text { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jj-text.covered { filter: blur(6px); cursor: pointer; user-select: none; }
+.jj-quick textarea { width: 100%; font-size: 14px; min-height: 34px; }
+.jj-last { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.jj-last .pp-label { margin: 0; }
+.jj-last-ev { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14px; }
+.jj-last-ev .linkish { padding: 0; color: var(--text); font-size: 14px; }
+.jj-last-note { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jj-last-upd { font-size: 13px; }
+.jj-last-upd .jj-text { font-size: 13px; display: inline; }
+@media (hover: none) { .jj-tools { opacity: 1; } }
 .pp-hlvl { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; color: var(--muted); }
 .pp-dot.pp-l1 { width: 8px; height: 8px; margin: -4px 0 0 -4px; opacity: .55; }
 .pp-dot.pp-l2 { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; opacity: .75; }
@@ -988,13 +1023,13 @@ const api = hasGas ? {
   async load() {
     if (window.mockOffline) throw new Error('offline');
     const db = JSON.parse(localStorage.getItem('threads-db') || '{"threads":[],"items":[]}');
-    return { threads: db.threads, items: db.items, projects: db.projects || [], lists: db.lists || [], requests: db.requests || [], sessions: db.sessions || [], coordThreads: db.coordThreads || [], acks: db.acks || [], sync: db.sync || [], slackThreads: db.slackThreads || [], slackSuggestions: db.slackSuggestions || [], slackSummaries: db.slackSummaries || [], slackCaptures: db.slackCaptures || [], flags: db.flags || [], prs: db.prs || [], focus: db.focus || [], docs: db.docs || [], imports: db.imports || [], edits: db.edits || [], people: db.people || [], events: db.events || [], seen: db.seen || [], meta: {} };
+    return { threads: db.threads, items: db.items, projects: db.projects || [], lists: db.lists || [], requests: db.requests || [], sessions: db.sessions || [], coordThreads: db.coordThreads || [], acks: db.acks || [], sync: db.sync || [], slackThreads: db.slackThreads || [], slackSuggestions: db.slackSuggestions || [], slackSummaries: db.slackSummaries || [], slackCaptures: db.slackCaptures || [], flags: db.flags || [], prs: db.prs || [], focus: db.focus || [], docs: db.docs || [], imports: db.imports || [], edits: db.edits || [], people: db.people || [], events: db.events || [], seen: db.seen || [], journal: db.journal || [], meta: {} };
   },
   async apply(ops) {
     if (window.mockOffline) throw new Error('offline');
     const db = JSON.parse(localStorage.getItem('threads-db') || '{"threads":[],"items":[]}');
     ops.forEach((op) => {
-      const key = { Threads: 'threads', Items: 'items', Projects: 'projects', Requests: 'requests', Focus: 'focus', Lists: 'lists', People: 'people', Events: 'events', Seen: 'seen' }[op.table];
+      const key = { Threads: 'threads', Items: 'items', Projects: 'projects', Requests: 'requests', Focus: 'focus', Lists: 'lists', People: 'people', Events: 'events', Seen: 'seen', Journal: 'journal' }[op.table];
       const list = db[key] = db[key] || [];
       const id = op.type === 'delete' ? op.id : op.record.id;
       const i = list.findIndex((r) => r.id === id);
@@ -1034,6 +1069,7 @@ let lists = [];
 let people = [];
 let pevents = [];
 let seen = [];
+let journal = [];
 let requests = [];
 let sessions = [];
 let coordThreads = [];
@@ -1243,7 +1279,7 @@ function persistPending() {
 
 function saveCache() {
   const sheetLink = document.getElementById('sheetLink');
-  storeSet(CACHE_KEY, { at: now(), threads, items, projects, lists: lists.map((l) => Object.assign({}, l, { meta: JSON.stringify(l.meta) })), requests, sessions, coordThreads, acks, sync: Object.keys(syncInfo).map((k) => ({ key: k, value: syncInfo[k] })), slackThreads: slackThreads.map((r) => Object.assign({}, r, { recent: JSON.stringify(r.recent) })), slackSuggestions, slackCaptures, slackSummaries: slackSummaries.map((r) => Object.assign({}, r, { decisions: JSON.stringify(r.decisions), questions: JSON.stringify(r.questions) })), flags: flags.map((f) => f.raw), prs: prRows.map((r) => r.raw), focus: focusBlocks.map(focusRecord), docs: docs.map((d) => d.raw), imports, people, events: pevents, seen, sheetUrl: sheetLink.style.display === 'none' ? '' : sheetLink.href });
+  storeSet(CACHE_KEY, { at: now(), threads, items, projects, lists: lists.map((l) => Object.assign({}, l, { meta: JSON.stringify(l.meta) })), requests, sessions, coordThreads, acks, sync: Object.keys(syncInfo).map((k) => ({ key: k, value: syncInfo[k] })), slackThreads: slackThreads.map((r) => Object.assign({}, r, { recent: JSON.stringify(r.recent) })), slackSuggestions, slackCaptures, slackSummaries: slackSummaries.map((r) => Object.assign({}, r, { decisions: JSON.stringify(r.decisions), questions: JSON.stringify(r.questions) })), flags: flags.map((f) => f.raw), prs: prRows.map((r) => r.raw), focus: focusBlocks.map(focusRecord), docs: docs.map((d) => d.raw), imports, people, events: pevents, seen, journal, sheetUrl: sheetLink.style.display === 'none' ? '' : sheetLink.href });
 }
 
 function restorePending() {
@@ -1252,7 +1288,7 @@ function restorePending() {
 
 function overlayPending() {
   (inFlight || []).concat([...pending.values()]).forEach((op) => {
-    const tables = { Threads: [threads, normThread], Items: [items, normItem], Requests: [requests, normRequest], Projects: [projects, normProject], Focus: [focusBlocks, normFocus], Lists: [lists, normList], People: [people, normPerson], Events: [pevents, normPEvent], Seen: [seen, normSeen] };
+    const tables = { Threads: [threads, normThread], Items: [items, normItem], Requests: [requests, normRequest], Projects: [projects, normProject], Focus: [focusBlocks, normFocus], Lists: [lists, normList], People: [people, normPerson], Events: [pevents, normPEvent], Seen: [seen, normSeen], Journal: [journal, normJournal] };
     if (!tables[op.table]) return;
     const [list, norm] = tables[op.table];
     const id = op.type === 'delete' ? op.id : String(op.record.id);
@@ -5283,7 +5319,7 @@ document.addEventListener('paste', (e) => {
 window.addEventListener('hashchange', () => {
   window.scrollTo({ top: 0 });
   listEditing = null;
-  if (!isPeopleView()) { pPerson = null; pPersonEdit = false; }
+  if (!isPeopleView()) { pPerson = null; pPersonEdit = false; pEvent = null; }
   render();
 });
 
@@ -5559,21 +5595,30 @@ function pChipsHtml(e) {
 }
 
 function ppTimelineHtml() {
-  const evs = sortedPEvents();
-  if (!evs.length) return '<div class="pp-empty">Nothing logged yet. Add the first event with the form.</div>';
+  const rows = sortedPEvents().map((e) => ({ k: evKey(e), e }))
+    .concat(journal.filter((j) => !j.eventId || !pEventById(j.eventId)).map((j) => ({ k: j.date + ' ' + (j.time || '99:99'), j })))
+    .sort((a, b) => (a.k < b.k ? 1 : a.k > b.k ? -1 : 0));
+  const compose = jComposerHtml('tl');
+  if (!rows.length) return compose + '<div class="pp-empty">Nothing logged yet. Log who you saw with the form, or write an entry above.</div>';
   let month = '';
-  return evs.map((e) => {
-    const d = pDay(e.date);
+  return compose + rows.map((r) => {
+    const date = r.e ? r.e.date : r.j.date;
+    const d = pDay(date);
     const m = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     const head = m !== month ? '<div class="pp-month">' + esc(m) + '</div>' : '';
     month = m;
-    return head + '<div class="pp-ev' + (pDraft.id === e.id ? ' editing' : '') + '" data-ev="' + e.id + '">'
-      + '<div class="pp-day"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString(undefined, { weekday: 'short' }) + '</span></div>'
-      + '<div class="pp-evbody"><div class="pp-evhead"><span class="pp-evtitle">' + esc(e.title || 'Untitled') + '</span>'
+    const day = '<div class="pp-day"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString(undefined, { weekday: 'short' }) + '</span></div>';
+    if (r.j) return head + '<div class="pp-ev jj-tl">' + day + '<div class="pp-evbody">' + jEntryHtml(r.j, { hideDate: true }) + '</div></div>';
+    const e = r.e;
+    const linked = jForEvent(e.id);
+    return head + '<div class="pp-ev' + (pDraft.id === e.id ? ' editing' : '') + '" data-ev="' + e.id + '">' + day
+      + '<div class="pp-evbody"><div class="pp-evhead"><button type="button" class="linkish pp-evtitle" data-action="pp-event" data-id="' + e.id + '">' + esc(e.title || 'Untitled') + '</button>'
       + (e.time ? '<span class="muted">' + esc(timeLabel(e.time)) + '</span>' : '') + '<span class="spacer"></span>'
       + '<button type="button" class="linkish pp-edit" data-action="pp-edit-event" data-id="' + e.id + '">Edit</button></div>'
       + (e.note ? '<div class="pp-evnote">' + linkify(e.note) + '</div>' : '')
-      + pChipsHtml(e) + '</div></div>';
+      + pChipsHtml(e)
+      + (linked.length ? '<div class="jj-list">' + linked.map((j) => jEntryHtml(j, { hideEvent: true, hideDate: j.date === e.date })).join('') + '</div>' : '')
+      + '</div></div>';
   }).join('');
 }
 
@@ -5607,7 +5652,7 @@ function lanesHtml_people() {
     const x = st.get(p.id);
     const n = daysSince(x.last);
     const dots = x.hist.filter((h) => pDay(h.e.date) >= start && pDay(h.e.date) <= end).map((h) =>
-      '<button type="button" class="pp-dot pp-l' + h.s.level + '" style="left:' + pct(pDay(h.e.date)) + '" data-action="pp-edit-event" data-id="' + h.e.id + '" title="' + esc(dateLabel(h.e.date, true) + ' - ' + (h.e.title || 'Untitled') + (h.s.note ? '\n' + h.s.note : '') + (h.s.level ? '\n' + PP_LEVELS[h.s.level - 1].label : '')) + '"></button>').join('');
+      '<button type="button" class="pp-dot pp-l' + h.s.level + '" style="left:' + pct(pDay(h.e.date)) + '" data-action="pp-event" data-id="' + h.e.id + '" title="' + esc(dateLabel(h.e.date, true) + ' - ' + (h.e.title || 'Untitled') + (h.s.note ? '\n' + h.s.note : '') + (h.s.level ? '\n' + PP_LEVELS[h.s.level - 1].label : '')) + '"></button>').join('');
     return '<div class="pp-lane"><button type="button" class="pp-lname" data-action="pp-person" data-id="' + p.id + '"><span>' + esc(p.name) + '</span>'
       + '<span class="pp-since ' + staleClass(n, p) + '">' + sinceShort(n) + '</span></button>'
       + '<div class="pp-track">' + grid + dots + '</div></div>';
@@ -5656,9 +5701,10 @@ function personDetailHtml(p) {
     + '<div><span class="muted">Times seen</span><b>' + x.count + '</b></div>'
     + '<div><span class="muted">First logged</span><b>' + esc(x.first ? dateLabel(x.first, true) : '-') + '</b></div></div>'
     + '<label class="pp-about">About<textarea data-pp="person-note" data-focus="pp-pnote" rows="1" placeholder="Anything to remember (how you met, partner, kids, interests...)">' + esc(p.note) + '</textarea></label>'
+    + lastTimeHtml(p, x) + personJournalHtml(p)
     + '<div class="pp-label">History</div>'
     + (x.hist.length ? '<div class="pp-hist">' + x.hist.map((h) => '<div class="pp-hrow"><span class="pp-hdate">' + esc(dateLabel(h.e.date)) + (h.e.time ? ' <span class="muted">' + esc(timeLabel(h.e.time)) + '</span>' : '') + '</span>'
-      + '<span class="pp-htitle"><button type="button" class="linkish" data-action="pp-edit-event" data-id="' + h.e.id + '">' + esc(h.e.title || 'Untitled') + '</button>' + (h.s.level ? '<span class="pp-hlvl">' + levelPips(h.s.level) + PP_LEVELS[h.s.level - 1].label + '</span>' : '')
+      + '<span class="pp-htitle"><button type="button" class="linkish" data-action="pp-event" data-id="' + h.e.id + '">' + esc(h.e.title || 'Untitled') + '</button>' + (h.s.level ? '<span class="pp-hlvl">' + levelPips(h.s.level) + PP_LEVELS[h.s.level - 1].label + '</span>' : '')
       + (h.s.note ? '<span class="pp-pnote">' + esc(h.s.note) + '</span>' : '')
       + (h.e.note ? '<span class="pp-hnote">' + linkify(h.e.note) + '</span>' : '') + '</span></div>').join('') + '</div>' : '<div class="pp-empty">Not logged at any event yet.</div>')
     + '<div class="pp-actions"><button type="button" class="danger" data-action="pp-delete-person">Delete ' + esc(p.name || 'person') + '</button></div>'
@@ -5668,14 +5714,17 @@ function personDetailHtml(p) {
 function peoplePageHtml() {
   if (!pDraft) pDraft = newPDraft();
   const p = pPerson && personById(pPerson);
-  if (p) return '<div class="pp-page">' + personDetailHtml(p) + '</div>';
+  if (p) return '<div class="pp-page">' + personDetailHtml(p) + jPeopleDatalist() + '</div>';
   pPerson = null;
+  const ev = pEvent && pEventById(pEvent);
+  if (ev) return '<div class="pp-page">' + eventDetailHtml(ev) + jPeopleDatalist() + '</div>';
+  pEvent = null;
   const tabs = { timeline: 'Timeline', lanes: 'Lanes', people: 'People' };
   const body = pui.tab === 'lanes' ? lanesHtml_people() : pui.tab === 'people' ? peopleListHtml() : ppTimelineHtml();
   return '<div class="pp-page"><div class="pp-cols">' + logFormHtml()
     + '<div class="pp-main"><div class="pp-tabs"><span class="seg">' + Object.keys(tabs).map((k) => '<button type="button" data-action="pp-tab" data-tab="' + k + '" class="' + (pui.tab === k ? 'on' : '') + '">' + tabs[k] + '</button>').join('') + '</span>'
-    + '<span class="muted">' + pevents.length + ' event' + (pevents.length === 1 ? '' : 's') + ', ' + people.length + ' ' + (people.length === 1 ? 'person' : 'people') + '</span></div>'
-    + body + '</div></div></div>';
+    + '<span class="muted">' + pevents.length + ' event' + (pevents.length === 1 ? '' : 's') + ', ' + journal.length + ' entr' + (journal.length === 1 ? 'y' : 'ies') + ', ' + people.length + ' ' + (people.length === 1 ? 'person' : 'people') + '</span></div>'
+    + body + '</div></div>' + jPeopleDatalist() + '</div>';
 }
 
 function savePDraft() {
@@ -5737,6 +5786,7 @@ function editPEvent(id) {
   pDraft = { id: e.id, date: e.date, time: e.time, title: e.title, note: e.note, q: '', hi: 0,
     who: seen.filter((s) => s.eventId === e.id).map((s) => ({ personId: s.personId, name: pName(s.personId), note: s.note, level: s.level })) };
   pPerson = null;
+  pEvent = null;
   pPersonEdit = false;
   render();
   const form = document.querySelector('.pp-log');
@@ -5751,6 +5801,8 @@ function deletePEvent(id) {
   seen = seen.filter((s) => s.eventId !== id);
   pevents = pevents.filter((x) => x.id !== id);
   queueDelete('Events', id);
+  jUnlink((j) => j.eventId === id, (j) => { j.eventId = ''; });
+  pEvent = null;
   pDraft = newPDraft();
   render();
 }
@@ -5775,6 +5827,14 @@ function ppAfterRender() {
 }
 
 function peopleAction(action, el) {
+  if (action.startsWith('pp-j-')) return journalAction(action, el);
+  if (action === 'pp-event') {
+    pEvent = el.dataset.id;
+    pPerson = null;
+    pPersonEdit = false;
+    window.scrollTo({ top: 0 });
+    return render();
+  }
   if (action === 'pp-tab') {
     pui.tab = el.dataset.tab;
     pLanesScrolled = '';
@@ -5805,12 +5865,14 @@ function peopleAction(action, el) {
   if (action === 'pp-delete-event') return deletePEvent(pDraft.id);
   if (action === 'pp-person') {
     pPerson = el.dataset.id;
+    pEvent = null;
     pPersonEdit = false;
     window.scrollTo({ top: 0 });
     return render();
   }
   if (action === 'pp-back') {
     pPerson = null;
+    pEvent = null;
     pPersonEdit = false;
     return render();
   }
@@ -5837,6 +5899,7 @@ function peopleAction(action, el) {
     seen = seen.filter((s) => s.personId !== p.id);
     people = people.filter((x) => x !== p);
     queueDelete('People', p.id);
+    jUnlink((j) => j.personIds.includes(p.id), (j) => { j.personIds = j.personIds.filter((x) => x !== p.id); });
     if (pDraft) pDraft.who = pDraft.who.filter((w) => w.personId !== p.id);
     pPerson = null;
     return render();
@@ -5845,6 +5908,7 @@ function peopleAction(action, el) {
 
 function peopleInput(el) {
   const k = el.dataset.pp;
+  if (k.startsWith('j-')) return journalInput(el);
   if (k === 'date') pDraft.date = el.value;
   else if (k === 'time') pDraft.time = el.value;
   else if (k === 'title') pDraft.title = el.value;
@@ -5877,6 +5941,7 @@ function peopleInput(el) {
 
 function peopleChange(el) {
   const k = el.dataset.pp;
+  if (k.startsWith('j-')) return journalChange(el);
   if (k === 'date' || k === 'time' || k === 'who-level') return peopleInput(el);
   if (k === 'cadence') {
     const p = personById(pPerson);
@@ -5904,6 +5969,7 @@ function peopleChange(el) {
 function peopleKey(e) {
   const el = e.target;
   const k = el.dataset.pp;
+  if (k.startsWith('j-')) return journalKey(e);
   const enter = e.key === 'Enter' && !e.shiftKey && !e.isComposing;
   if (k === 'q') {
     const n = pSuggestions().length;
@@ -5933,6 +5999,253 @@ function peopleKey(e) {
     e.preventDefault();
     const q = document.querySelector('[data-pp="q"]');
     if (q) q.focus();
+  }
+}
+
+// ---------------------------------------------------------------- Journal (free-form entries and quick person updates)
+const jDrafts = {};
+const jRevealed = new Set();
+let pEvent = null;
+
+function normJournal(r) {
+  const ids = Array.isArray(r.personIds) ? r.personIds : String(r.personIds || '').split(',');
+  return { id: String(r.id), date: pDate(r.date) || ymdOf(r.created), time: pTime(r.time), text: String(r.text || ''), eventId: String(r.eventId || ''),
+    personIds: [...new Set(ids.map((x) => String(x).trim()).filter(Boolean))], kind: r.kind === 'update' ? 'update' : 'entry',
+    cover: r.cover === true || String(r.cover).toUpperCase() === 'TRUE', created: r.created || '', updated: r.updated || '' };
+}
+
+function jById(id) { return journal.find((j) => j.id === id) || null; }
+function jKey(j) { return j.date + ' ' + (j.time || '99:99') + ' ' + j.created; }
+function jSorted(list) { return list.slice().sort((a, b) => (jKey(a) < jKey(b) ? 1 : jKey(a) > jKey(b) ? -1 : 0)); }
+function jForPerson(pid) { return jSorted(journal.filter((j) => j.personIds.includes(pid))); }
+function jForEvent(eid) { return jSorted(journal.filter((j) => j.eventId === eid)); }
+
+function jDraftFor(ctx) {
+  if (jDrafts[ctx]) return jDrafts[ctx];
+  const ev = ctx.startsWith('event:') ? pEventById(ctx.slice(6)) : null;
+  return { ctx, id: '', date: ev ? ev.date : ymd(new Date()), time: '', text: '', eventId: ev ? ev.id : '', personIds: [], kind: 'entry', cover: false, q: '' };
+}
+function jDraftEdit(ctx) { return (jDrafts[ctx] = jDraftFor(ctx)); }
+
+function jAddPerson(d, name) {
+  name = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  const ex = people.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  const key = ex ? ex.id : 'n:' + name;
+  if (!d.personIds.some((x) => x.toLowerCase() === key.toLowerCase())) d.personIds.push(key);
+}
+
+function jPersonLabel(key) { return key.startsWith('n:') ? key.slice(2) : pName(key); }
+
+function jComposerHtml(ctx) {
+  const d = jDraftFor(ctx);
+  const editing = ctx.startsWith('edit:');
+  const inEvent = ctx.startsWith('event:');
+  const evs = sortedPEvents().slice(0, 40);
+  if (d.eventId && !evs.some((e) => e.id === d.eventId) && pEventById(d.eventId)) evs.unshift(pEventById(d.eventId));
+  const c = ' data-ctx="' + esc(ctx) + '"';
+  return '<div class="jj-compose' + (editing ? ' editing' : '') + '"' + c + '>'
+    + '<textarea data-pp="j-text"' + c + ' data-focus="jj-text:' + esc(ctx) + '" rows="2" placeholder="' + (inEvent ? 'Notes on this event, what you talked about...' : 'Write about your day, an event, or someone...') + '">' + esc(d.text) + '</textarea>'
+    + '<div class="jj-row"><input type="date" data-pp="j-date"' + c + ' value="' + esc(d.date) + '" title="Day">'
+    + (inEvent ? '' : '<select data-pp="j-event"' + c + ' title="Link to an event"><option value="">No event</option>' + evs.map((e) => '<option value="' + e.id + '"' + (d.eventId === e.id ? ' selected' : '') + '>' + esc(dateLabel(e.date) + ' - ' + (e.title || 'Untitled')) + '</option>').join('') + '</select>')
+    + '<label class="jj-cover-opt" title="Blur this entry until you tap it"><input type="checkbox" data-pp="j-cover"' + c + (d.cover ? ' checked' : '') + '> Cover</label></div>'
+    + '<div class="jj-people">' + d.personIds.map((k) => '<span class="pp-chip' + (k.startsWith('n:') ? ' new' : '') + '">' + esc(jPersonLabel(k)) + (k.startsWith('n:') ? ' <small>new</small>' : '')
+      + '<button type="button" class="x" data-action="pp-j-unperson"' + c + ' data-key="' + esc(k) + '" title="Remove">x</button></span>').join('')
+    + '<input data-pp="j-q"' + c + ' data-focus="jj-q:' + esc(ctx) + '" list="jj-people" value="' + esc(d.q) + '" placeholder="Tag people (Enter)" autocomplete="off" autocapitalize="words"></div>'
+    + '<div class="jj-actions"><span class="muted">Ctrl+Enter to save</span><span class="spacer"></span>'
+    + (editing || d.text ? '<button type="button" data-action="pp-j-cancel"' + c + '>' + (editing ? 'Cancel' : 'Clear') + '</button>' : '')
+    + '<button type="button" class="primary" data-action="pp-j-save"' + c + '>' + (editing ? 'Save' : 'Add entry') + '</button></div></div>';
+}
+
+function jEntryHtml(j, o) {
+  o = o || {};
+  if (jDrafts['edit:' + j.id]) return '<div class="jj-entry" data-j="' + j.id + '">' + jComposerHtml('edit:' + j.id) + '</div>';
+  const ev = j.eventId ? pEventById(j.eventId) : null;
+  const who = j.personIds.filter((id) => id !== o.hidePerson && personById(id));
+  const covered = j.cover && !jRevealed.has(j.id);
+  return '<div class="jj-entry' + (j.kind === 'update' ? ' update' : '') + '" data-j="' + j.id + '">'
+    + '<div class="jj-meta">' + (o.hideDate ? '' : '<span class="jj-date">' + esc(dateLabel(j.date)) + (j.time ? ' ' + esc(timeLabel(j.time)) : '') + '</span>')
+    + (j.kind === 'update' ? '<span class="jj-kind">Update</span>' : '')
+    + who.map((id) => '<button type="button" class="linkish jj-who" data-action="pp-person" data-id="' + id + '">' + esc(pName(id)) + '</button>').join('')
+    + (ev && !o.hideEvent ? '<button type="button" class="linkish jj-ev" data-action="pp-event" data-id="' + ev.id + '">@ ' + esc(ev.title || dateLabel(ev.date)) + '</button>' : '')
+    + '<span class="spacer"></span><span class="jj-tools">'
+    + (j.cover ? '<button type="button" class="linkish" data-action="pp-j-reveal" data-id="' + j.id + '">' + (covered ? 'Show' : 'Hide') + '</button>' : '')
+    + '<button type="button" class="linkish" data-action="pp-j-cover" data-id="' + j.id + '" title="' + (j.cover ? 'Stop covering this entry' : 'Blur this entry until tapped') + '">' + (j.cover ? 'Uncover' : 'Cover') + '</button>'
+    + '<button type="button" class="linkish" data-action="pp-j-edit" data-id="' + j.id + '">Edit</button>'
+    + '<button type="button" class="linkish" data-action="pp-j-delete" data-id="' + j.id + '">Delete</button></span></div>'
+    + '<div class="jj-text' + (covered ? ' covered" data-action="pp-j-reveal" data-id="' + j.id + '" title="Covered - tap to show' : '') + '">' + linkify(j.text) + '</div></div>';
+}
+
+function jPeopleDatalist() { return '<datalist id="jj-people">' + people.filter((p) => p.name).map((p) => '<option value="' + esc(p.name) + '">').join('') + '</datalist>'; }
+
+function jSave(ctx) {
+  const d = jDrafts[ctx];
+  if (!d) return;
+  if (d.q.trim()) { jAddPerson(d, d.q); d.q = ''; }
+  if (!d.text.trim()) return showToast('Write something first.', true);
+  const ids = d.personIds.map((k) => {
+    if (!k.startsWith('n:')) return personById(k) ? k : '';
+    const name = k.slice(2);
+    const ex = people.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (ex) return ex.id;
+    const p = normPerson({ id: uid(), name, created: now(), updated: now() });
+    people.push(p);
+    queueUpsert('People', p);
+    return p.id;
+  }).filter(Boolean);
+  let j = d.id ? jById(d.id) : null;
+  if (!j) {
+    j = normJournal({ id: uid(), created: now(), kind: d.kind });
+    journal.push(j);
+  }
+  Object.assign(j, { date: d.date || ymd(new Date()), time: d.time, text: d.text.trim(), eventId: d.eventId, personIds: [...new Set(ids)], cover: !!d.cover, updated: now() });
+  queueUpsert('Journal', j);
+  delete jDrafts[ctx];
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  showToast(d.id ? 'Entry updated.' : 'Entry added.', true);
+  render();
+}
+
+function jQuickUpdate(pid, el) {
+  const text = el.value.trim();
+  if (!text || !personById(pid)) return;
+  const j = normJournal({ id: uid(), date: ymd(new Date()), text, personIds: [pid], kind: 'update', created: now(), updated: now() });
+  journal.push(j);
+  queueUpsert('Journal', j);
+  el.value = '';
+  pendingFocus = 'jj-update:' + pid;
+  showToast('Saved for ' + pName(pid) + '.', true);
+  render();
+}
+
+function jDelete(id) {
+  const j = jById(id);
+  if (!j) return;
+  journal = journal.filter((x) => x !== j);
+  queueDelete('Journal', id);
+  undoAction = () => { journal.push(j); queueUpsert('Journal', j); };
+  showToast('Entry deleted.');
+  render();
+}
+
+function jUnlink(pred, fix) {
+  journal.filter(pred).forEach((j) => { fix(j); j.updated = now(); queueUpsert('Journal', j); });
+}
+
+function lastTimeHtml(p, x) {
+  const past = x.hist.filter((h) => daysSince(h.e.date) >= 0);
+  const h = past[0];
+  const upd = jForPerson(p.id).filter((j) => j.kind === 'update')[0];
+  if (!h && !upd) return '';
+  const talk = h ? jForEvent(h.e.id).filter((j) => !j.cover) : [];
+  return '<div class="jj-last"><div class="pp-label">Last time</div>'
+    + (h ? '<div class="jj-last-ev"><button type="button" class="linkish" data-action="pp-event" data-id="' + h.e.id + '"><b>' + esc(h.e.title || 'Untitled') + '</b></button>'
+      + '<span class="muted">' + esc(dateLabel(h.e.date, true)) + ' - ' + esc(sinceLabel(daysSince(h.e.date))) + '</span>' + (h.s.level ? levelPips(h.s.level) : '') + '</div>'
+      + (h.s.note ? '<div class="jj-last-note">' + linkify(h.s.note) + '</div>' : '')
+      + (talk.length ? '<div class="jj-last-note muted">' + linkify(firstLine(talk[0].text)) + '</div>' : '') : '')
+    + (upd ? '<div class="jj-last-upd"><span class="jj-kind">Update</span> <span class="muted">' + esc(dateLabel(upd.date)) + '</span> '
+      + (upd.cover && !jRevealed.has(upd.id) ? '<span class="jj-text covered" data-action="pp-j-reveal" data-id="' + upd.id + '">' + esc(firstLine(upd.text)) + '</span>' : esc(firstLine(upd.text))) + '</div>' : '')
+    + '</div>';
+}
+
+function personJournalHtml(p) {
+  const first = esc(p.name.split(' ')[0] || 'them');
+  const list = jForPerson(p.id);
+  return '<div class="pp-label">Updates and journal</div>'
+    + '<div class="jj-quick"><textarea data-pp="j-update" data-id="' + p.id + '" data-focus="jj-update:' + p.id + '" rows="1" placeholder="What\'s ' + first + ' up to? (Enter to save)"></textarea></div>'
+    + (list.length ? '<div class="jj-list">' + list.map((j) => jEntryHtml(j, { hidePerson: p.id })).join('') + '</div>' : '<div class="pp-empty">Nothing written about ' + first + ' yet.</div>');
+}
+
+function eventDetailHtml(e) {
+  const list = jForEvent(e.id);
+  return '<div class="pp-person">'
+    + '<div class="pp-person-head"><button type="button" data-action="pp-back">&larr; Back</button><h2>' + esc(e.title || 'Untitled') + '</h2>'
+    + '<span class="muted">' + esc(dateLabel(e.date, true)) + (e.time ? ' ' + esc(timeLabel(e.time)) : '') + '</span>'
+    + '<span class="spacer"></span><button type="button" data-action="pp-edit-event" data-id="' + e.id + '">Edit event</button></div>'
+    + (e.note ? '<div class="pp-evnote">' + linkify(e.note) + '</div>' : '')
+    + '<div class="pp-label">Who was there</div>' + pChipsHtml(e)
+    + '<div class="pp-label">Journal</div>' + jComposerHtml('event:' + e.id)
+    + (list.length ? '<div class="jj-list">' + list.map((j) => jEntryHtml(j, { hideEvent: true })).join('') + '</div>' : '')
+    + '</div>';
+}
+
+function journalAction(action, el) {
+  const ctx = el.dataset.ctx || '';
+  if (action === 'pp-j-save') return jSave(ctx);
+  if (action === 'pp-j-cancel') { delete jDrafts[ctx]; return render(); }
+  if (action === 'pp-j-unperson') {
+    const d = jDraftEdit(ctx);
+    d.personIds = d.personIds.filter((k) => k !== el.dataset.key);
+    return render();
+  }
+  const j = jById(el.dataset.id);
+  if (!j) return;
+  if (action === 'pp-j-edit') {
+    jDrafts['edit:' + j.id] = { ctx: 'edit:' + j.id, id: j.id, date: j.date, time: j.time, text: j.text, eventId: j.eventId, personIds: j.personIds.slice(), kind: j.kind, cover: j.cover, q: '' };
+    pendingFocus = 'jj-text:edit:' + j.id;
+    return render();
+  }
+  if (action === 'pp-j-delete') return jDelete(j.id);
+  if (action === 'pp-j-reveal') { if (jRevealed.has(j.id)) jRevealed.delete(j.id); else jRevealed.add(j.id); return render(); }
+  if (action === 'pp-j-cover') {
+    j.cover = !j.cover;
+    jRevealed.delete(j.id);
+    j.updated = now();
+    queueUpsert('Journal', j);
+    return render();
+  }
+}
+
+function journalInput(el) {
+  const k = el.dataset.pp;
+  if (k === 'j-update') return autosize(el);
+  const d = jDraftEdit(el.dataset.ctx);
+  if (k === 'j-text') { d.text = el.value; autosize(el); }
+  else if (k === 'j-date') d.date = el.value;
+  else if (k === 'j-q') {
+    d.q = el.value;
+    if (/,\s*$/.test(el.value)) {
+      jAddPerson(d, el.value.replace(/,\s*$/, ''));
+      d.q = '';
+      pendingFocus = 'jj-q:' + d.ctx;
+      return render();
+    }
+  }
+}
+
+function journalChange(el) {
+  const k = el.dataset.pp;
+  if (k === 'j-update') return;
+  const d = jDraftEdit(el.dataset.ctx);
+  if (k === 'j-date') d.date = el.value;
+  else if (k === 'j-cover') d.cover = el.checked;
+  else if (k === 'j-event') {
+    d.eventId = el.value;
+    const ev = pEventById(el.value);
+    if (ev) d.date = ev.date;
+    render();
+  }
+}
+
+function journalKey(e) {
+  const el = e.target;
+  const k = el.dataset.pp;
+  const enter = e.key === 'Enter' && !e.isComposing;
+  if (k === 'j-update') {
+    if (enter && !e.shiftKey) { e.preventDefault(); jQuickUpdate(el.dataset.id, el); }
+    return;
+  }
+  const ctx = el.dataset.ctx;
+  if (k === 'j-text') {
+    if (enter && (e.ctrlKey || e.metaKey)) { e.preventDefault(); jDraftEdit(ctx).text = el.value; return jSave(ctx); }
+    if (e.key === 'Escape' && ctx.startsWith('edit:')) { delete jDrafts[ctx]; return render(); }
+    return;
+  }
+  if (k === 'j-q') {
+    const d = jDraftEdit(ctx);
+    if (enter && el.value.trim()) { e.preventDefault(); jAddPerson(d, el.value); d.q = ''; pendingFocus = 'jj-q:' + ctx; return render(); }
+    if (enter && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return jSave(ctx); }
+    if (e.key === 'Backspace' && !el.value && d.personIds.length) { e.preventDefault(); d.personIds.pop(); pendingFocus = 'jj-q:' + ctx; return render(); }
   }
 }
 
@@ -6121,6 +6434,7 @@ function applyData(data) {
   people = (data.people || []).filter((r) => r.id).map(normPerson);
   pevents = (data.events || []).filter((r) => r.id).map(normPEvent);
   seen = (data.seen || []).filter((r) => r.id).map(normSeen);
+  journal = (data.journal || []).filter((r) => r.id).map(normJournal);
   slackCaptures = (data.slackCaptures || []).filter((r) => r.key).map((r) => ({ key: String(r.key), threadKey: String(r.threadKey || ''), permalink: String(r.permalink || ''), author: String(r.author || ''), text: String(r.text || ''), capturedAt: String(r.capturedAt || '') }));
   slackSummaries = (data.slackSummaries || []).filter((r) => r.key).map((r) => ({ key: r.key, summary: String(r.summary || ''), decisions: jsonList(r.decisions), questions: jsonList(r.questions), at: r.at || '' }));
   overlayPending();
@@ -6140,9 +6454,9 @@ async function load(quiet) {
   let fresh = false;
   try {
     const data = await withTimeout(api.load(), 20000);
-    const sig = JSON.stringify([data.threads, data.items, data.projects, data.lists, data.requests, data.sessions, data.coordThreads, data.acks, data.sync, data.slackThreads, data.slackSuggestions, data.slackSummaries, data.slackCaptures, data.flags, data.prs, data.focus, data.docs, data.imports, data.edits, data.people, data.events, data.seen]);
+    const sig = JSON.stringify([data.threads, data.items, data.projects, data.lists, data.requests, data.sessions, data.coordThreads, data.acks, data.sync, data.slackThreads, data.slackSuggestions, data.slackSummaries, data.slackCaptures, data.flags, data.prs, data.focus, data.docs, data.imports, data.edits, data.people, data.events, data.seen, data.journal]);
     if (!quiet || sig !== lastSig || wasOffline) {
-      applyData({ threads: data.threads, items: data.items, projects: data.projects, lists: data.lists, requests: data.requests, sessions: data.sessions, coordThreads: data.coordThreads, acks: data.acks, sync: data.sync, slackThreads: data.slackThreads, slackSuggestions: data.slackSuggestions, slackSummaries: data.slackSummaries, slackCaptures: data.slackCaptures, flags: data.flags, prs: data.prs, focus: data.focus, docs: data.docs, imports: data.imports, people: data.people, events: data.events, seen: data.seen, sheetUrl: data.meta && data.meta.sheetUrl });
+      applyData({ threads: data.threads, items: data.items, projects: data.projects, lists: data.lists, requests: data.requests, sessions: data.sessions, coordThreads: data.coordThreads, acks: data.acks, sync: data.sync, slackThreads: data.slackThreads, slackSuggestions: data.slackSuggestions, slackSummaries: data.slackSummaries, slackCaptures: data.slackCaptures, flags: data.flags, prs: data.prs, focus: data.focus, docs: data.docs, imports: data.imports, people: data.people, events: data.events, seen: data.seen, journal: data.journal, sheetUrl: data.meta && data.meta.sheetUrl });
       applyEdits(data.edits || []);
       saveCache();
       fresh = true;
