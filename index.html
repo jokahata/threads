@@ -16,8 +16,10 @@
   --bg: #f5f6f8; --panel: #fff; --line: #e2e5ea; --soft: #f0f2f6; --text: #1c2230; --muted: #6b7385;
   --accent: #2f6fed; --active: #2f6fed; --waiting: #b7791f; --blocked: #d64545; --idea: #7a5af8; --done: #2f9e6a;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #14171c; --panel: #1c2027; --line: #2c323c; --soft: #252a33; --text: #e4e7ec; --muted: #8b93a3; }
+:root.dark {
+  --bg: #151829; --panel: #1c2038; --side: #1b1f35; --line: #2c3152; --soft: #232846; --text: #e7e9f5; --muted: #8c90ad;
+  --accent: #8b8cff; --active: #4f86f0; --waiting: #f0a63c; --blocked: #ff5c8a; --idea: #b48cff; --done: #22c38e;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
@@ -862,6 +864,117 @@ body.people-view #scratch, body.people-view #inbox, body.people-view #timeline, 
 .pp-lvl { display: inline-flex; gap: 2px; align-items: center; margin-left: 2px; }
 .pp-lvl i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
 .pp-lvl i.on { background: var(--accent); }
+
+/* ---- dark theme extras */
+:root.dark header, :root.dark .dash-side { background: var(--side); }
+:root.dark button.primary, :root.dark .view-seg button.on, :root.dark .seg button.on { background: linear-gradient(90deg, #c45cf0, #8b6cf6); border-color: transparent; color: #fff; }
+:root.dark input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), :root.dark textarea, :root.dark select:not(.status) { background: #151829; border-color: #343a60; color: var(--text); }
+:root.dark ::placeholder { color: #6f7493; }
+:root.dark .thread.open, :root.dark .bcard:hover { box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+:root.dark #focusPanel, :root.dark .pp-drop { box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#themeBtn { min-width: 52px; }
+
+/* ---- dashboard */
+body.dash-view #scratch, body.dash-view #inbox, body.dash-view #timeline, body.dash-view #flags, body.dash-view #prs, body.dash-view #docs, body.dash-view #filters, body.dash-view #expandAll, body.dash-view #collapseAll, body.dash-view #search, body.dash-view #newThread, body.dash-view #newQuick { display: none; }
+body.dash-view main { padding: 0; }
+.dash-page { display: grid; grid-template-columns: 210px minmax(0, 1fr); height: calc(100vh - var(--head, 50px)); height: calc(100dvh - var(--head, 50px)); }
+.dash-side { border-right: 1px solid var(--line); padding: 14px 10px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.dash-side-h { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 4px 2px; }
+.dash-boards { display: flex; flex-direction: column; gap: 2px; }
+.dash-board { text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 8px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-board:hover { background: var(--soft); color: var(--text); }
+.dash-board.on { background: var(--soft); color: var(--text); box-shadow: inset 3px 0 0 #c45cf0; }
+.dash-board-input { width: 100%; font-weight: 600; padding: 5px 9px; }
+.dash-new { text-align: left; border: 1px dashed var(--line); background: none; color: var(--muted); border-radius: 8px; }
+.dash-board-tools { display: flex; gap: 12px; padding: 0 6px; font-size: 12px; }
+.dash-board-tools .linkish { padding: 0; font-size: 12px; }
+.dash-add { display: flex; flex-direction: column; gap: 4px; }
+.dash-add button { text-align: left; border-radius: 8px; }
+.dash-scroll { overflow: auto; padding: 16px; position: relative; }
+.dash-hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.dash-empty { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 420px; margin: 40px auto; }
+.dash-canvas { display: grid; grid-template-columns: repeat(var(--cols, 24), var(--colw, 40px)); grid-template-rows: repeat(var(--rows, 30), 24px); gap: 12px; position: relative; }
+body.dash-moving .dash-canvas { background-image: radial-gradient(circle, rgba(140,144,173,.22) 1px, transparent 1.5px); background-size: calc(var(--colw, 40px) + 12px) 36px; background-position: calc(var(--colw, 40px) + 6px) 30px; }
+body.dash-moving, body.dash-moving * { user-select: none; }
+body.dash-grabbing, body.dash-grabbing * { cursor: grabbing !important; }
+body.dash-resizing, body.dash-resizing * { cursor: nwse-resize !important; }
+.dash-tile { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #1c2038; border: 1px solid #2c3152; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.28); color: #e7e9f5; }
+.dash-tile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 14px 14px 0 0; background: linear-gradient(90deg, var(--a), var(--b)); }
+.dash-tile.style-filled::before { display: none; }
+.dash-tile.dt-moving { z-index: 20; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
+.dash-tile.menu-open { z-index: 30; }
+.dt-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 11px 12px 8px; cursor: grab; touch-action: none; user-select: none; border-radius: 14px 14px 0 0; min-width: 0; }
+.style-filled .dt-head { background: linear-gradient(90deg, var(--a), var(--b)); color: #fff; padding-top: 9px; }
+.dt-dot { flex: none; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 0 10px var(--a); cursor: pointer; }
+.style-filled .dt-dot { box-shadow: 0 0 0 2px rgba(255,255,255,.75); }
+.dt-kind { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--a); border: 1px solid var(--a); border-radius: 999px; padding: 0 7px; line-height: 16px; }
+.style-filled .dt-kind { color: #fff; border-color: rgba(255,255,255,.75); }
+.dt-title { min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.dt-title-input { min-width: 0; flex: 1; font-weight: 600; font-size: 14px; padding: 1px 6px; }
+.dt-count { margin-left: auto; flex: none; font-size: 12px; color: #8c90ad; font-variant-numeric: tabular-nums; }
+.style-filled .dt-count { color: rgba(255,255,255,.85); }
+.dt-body { flex: 1; min-height: 0; overflow: auto; padding: 2px 12px 12px; }
+.dt-body.editing { display: flex; flex-direction: column; gap: 4px; }
+.dt-resize { position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none; opacity: .35; border-radius: 0 0 10px 0; background: linear-gradient(135deg, transparent 0 55%, #8c90ad 55% 62%, transparent 62% 75%, #8c90ad 75% 82%, transparent 82%); }
+.dash-tile:hover .dt-resize { opacity: .9; }
+.dt-menu { position: absolute; top: 38px; left: 8px; z-index: 40; width: 262px; max-width: calc(100vw - 32px); background: #232846; border: 1px solid #343a60; border-radius: 12px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 40px rgba(0,0,0,.55); cursor: default; }
+.dt-mlabel { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8c90ad; margin-top: 4px; }
+.dt-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.dt-swatch { width: 22px; height: 22px; padding: 0; border: 2px solid transparent; border-radius: 50%; }
+.dt-swatch.on { border-color: #fff; }
+.dt-custom { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.dt-custom input[type=color] { width: 34px; height: 24px; padding: 0 2px; border: 1px solid #343a60; border-radius: 6px; background: #151829; cursor: pointer; }
+.dt-menu .seg { align-self: flex-start; }
+.dt-filters { display: flex; flex-direction: column; gap: 4px; }
+.dt-filters select { width: 100%; padding: 3px 6px; border-radius: 6px; }
+.dt-mactions { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.dt-empty { color: #8c90ad; font-size: 12px; padding: 8px 2px; }
+.dt-add { width: 100%; margin: 2px 0 6px; font-size: 13px; }
+.dt-todos { display: flex; flex-direction: column; }
+.dt-todo { display: flex; align-items: center; gap: 6px; padding: 3px 0; min-width: 0; border-radius: 6px; }
+.dt-todo .grip, .dt-trow .grip { flex: none; }
+.dt-gripgap { width: 10px; flex: none; }
+.dt-ttext { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.dt-todo.done .dt-ttext { text-decoration: line-through; color: #8c90ad; }
+.dt-x { flex: none; border: 0; background: none; color: #8c90ad; padding: 0 4px; font-size: 15px; line-height: 1; opacity: 0; }
+.dt-todo:hover .dt-x, .dt-trow:hover .dt-x { opacity: 1; }
+.dt-x:hover { color: #ff7aa2; background: none; }
+.dt-done-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 6px; }
+.dt-done-bar .linkish { padding: 0; font-size: 12px; }
+.dt-md { cursor: text; font-size: 13px; min-height: 100%; }
+.dt-md > :first-child { margin-top: 0; }
+.dt-md h1 { font-size: 18px; margin: 10px 0 6px; } .dt-md h2 { font-size: 16px; margin: 10px 0 4px; } .dt-md h3 { font-size: 14px; margin: 8px 0 4px; }
+.dt-md ul, .dt-md ol { padding-left: 20px; }
+.dt-note-edit { flex: 1; min-height: 0; width: 100%; resize: none; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; border-radius: 8px; padding: 8px 10px; }
+.dt-note-cap { flex: none; font-size: 11px; color: #ffc266; }
+.dt-note-cap.hidden { display: none; }
+.dt-threads { display: flex; flex-direction: column; }
+.dt-trow { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(44,49,82,.7); cursor: pointer; min-width: 0; border-radius: 6px; }
+.dt-trow:last-child { border-bottom: 0; }
+.dt-trow:hover { background: #232846; }
+.dt-trow .sdot { flex: none; }
+.dt-tt { flex: none; max-width: 55%; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-tsub { flex: 1; min-width: 0; font-size: 12px; color: #8c90ad; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-pick { width: 100%; margin-top: 6px; padding: 3px 6px; border-radius: 6px; }
+.dchip { flex: none; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; line-height: 17px; white-space: nowrap; }
+.dchip.green { background: rgba(34,227,160,.14); color: #4ff0b4; }
+.dchip.amber { background: rgba(255,184,77,.15); color: #ffc266; }
+.dchip.red { background: rgba(255,92,138,.16); color: #ff7aa2; }
+.dchip.blue { background: rgba(79,134,240,.2); color: #8fb4ff; }
+.dash-tile .drop-into { outline: 2px dashed var(--a); outline-offset: -2px; }
+.dash-tile.drop-into { outline: 2px dashed var(--a); outline-offset: 2px; }
+@media (max-width: 759px) {
+  .dash-page { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .dash-side { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px; }
+  .dash-side-h { display: none; }
+  .dash-boards, .dash-add { flex-direction: row; flex-wrap: wrap; }
+  .dash-scroll { overflow: visible; padding: 10px 8px 60px; }
+  .dash-canvas { display: flex; flex-direction: column; gap: 12px; }
+  .dash-tile { grid-column: auto !important; grid-row: auto !important; height: calc(var(--h) * 36px - 12px); }
+  .dt-head { cursor: default; touch-action: auto; }
+  .dt-resize { display: none; }
+  .dt-x { opacity: 1; }
+}
 .jj-compose { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .jj-compose.editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); margin: 0; }
 .jj-compose textarea { width: 100%; font-size: 14px; min-height: 52px; }
@@ -965,9 +1078,10 @@ body.people-view #newQuick { display: none; }
 </style>
 </head>
 <body>
+<script>(function () { try { var s = JSON.parse(localStorage.getItem('threads-ui') || '{}').theme || 'dark'; var d = s === 'dark' || (s === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches) || location.hash === '#dash'; document.documentElement.classList.toggle('dark', d); } catch (e) { document.documentElement.classList.add('dark'); } })();</script>
 <header>
   <h1>Junction</h1>
-  <span class="seg view-seg"><button data-action="view-threads">Threads</button><button data-action="view-lists">Lists</button><button data-action="view-people">People</button></span>
+  <span class="seg view-seg"><button data-action="view-threads">Threads</button><button data-action="view-lists">Lists</button><button data-action="view-people">People</button><button data-action="view-dash">Dashboard</button></span>
   <input id="search" placeholder="Search  ( / )">
   <div id="filters"></div>
   <span class="spacer"></span>
@@ -977,6 +1091,7 @@ body.people-view #newQuick { display: none; }
   <span id="focus"></span>
   <button id="spend" class="hidden" data-action="spend-info"></button>
   <span id="sync"></span>
+  <button id="themeBtn" data-action="theme-cycle">Dark</button>
   <button id="newQuick" title="Quick one-line task ( q )">+ Quick</button>
   <button id="newThread" class="primary">+ New<span class="kbd"> thread ( n )</span></button>
 </header>
@@ -1023,13 +1138,13 @@ const api = hasGas ? {
   async load() {
     if (window.mockOffline) throw new Error('offline');
     const db = JSON.parse(localStorage.getItem('threads-db') || '{"threads":[],"items":[]}');
-    return { threads: db.threads, items: db.items, projects: db.projects || [], lists: db.lists || [], requests: db.requests || [], sessions: db.sessions || [], coordThreads: db.coordThreads || [], acks: db.acks || [], sync: db.sync || [], slackThreads: db.slackThreads || [], slackSuggestions: db.slackSuggestions || [], slackSummaries: db.slackSummaries || [], slackCaptures: db.slackCaptures || [], flags: db.flags || [], prs: db.prs || [], focus: db.focus || [], docs: db.docs || [], imports: db.imports || [], edits: db.edits || [], people: db.people || [], events: db.events || [], seen: db.seen || [], journal: db.journal || [], meta: {} };
+    return { threads: db.threads, items: db.items, projects: db.projects || [], lists: db.lists || [], requests: db.requests || [], sessions: db.sessions || [], coordThreads: db.coordThreads || [], acks: db.acks || [], sync: db.sync || [], slackThreads: db.slackThreads || [], slackSuggestions: db.slackSuggestions || [], slackSummaries: db.slackSummaries || [], slackCaptures: db.slackCaptures || [], flags: db.flags || [], prs: db.prs || [], focus: db.focus || [], docs: db.docs || [], imports: db.imports || [], edits: db.edits || [], people: db.people || [], events: db.events || [], seen: db.seen || [], journal: db.journal || [], dashboards: db.dashboards || [], tiles: db.tiles || [], meta: {} };
   },
   async apply(ops) {
     if (window.mockOffline) throw new Error('offline');
     const db = JSON.parse(localStorage.getItem('threads-db') || '{"threads":[],"items":[]}');
     ops.forEach((op) => {
-      const key = { Threads: 'threads', Items: 'items', Projects: 'projects', Requests: 'requests', Focus: 'focus', Lists: 'lists', People: 'people', Events: 'events', Seen: 'seen', Journal: 'journal' }[op.table];
+      const key = { Threads: 'threads', Items: 'items', Projects: 'projects', Requests: 'requests', Focus: 'focus', Lists: 'lists', People: 'people', Events: 'events', Seen: 'seen', Journal: 'journal', Dashboards: 'dashboards', Tiles: 'tiles' }[op.table];
       const list = db[key] = db[key] || [];
       const id = op.type === 'delete' ? op.id : op.record.id;
       const i = list.findIndex((r) => r.id === id);
@@ -1070,6 +1185,8 @@ let people = [];
 let pevents = [];
 let seen = [];
 let journal = [];
+let dashboards = [];
+let tiles = [];
 let requests = [];
 let sessions = [];
 let coordThreads = [];
@@ -1106,7 +1223,7 @@ let toastTimer = null;
 function loadUi() {
   try {
     const s = JSON.parse(localStorage.getItem('threads-ui') || '{}');
-    return { filter: s.filter || 'open', expanded: new Set(s.expanded || []), collapsedSections: new Set(s.collapsedSections || []), timelineOpen: s.timelineOpen !== false, flagsOpen: s.flagsOpen !== false, flagsShowAll: !!s.flagsShowAll, prsOpen: s.prsOpen !== false, prsShowDone: !!s.prsShowDone, reviewShowDone: !!s.reviewShowDone, docsOpen: !!s.docsOpen, scratchOpen: s.scratchOpen !== false, scratchShowDone: !!s.scratchShowDone, pinOpen: s.pinOpen || '', boards: new Set(s.boards || []), dismissedImports: new Set(s.dismissedImports || []), inboxOpen: s.inboxOpen !== false, collapsedLanes: new Set(s.collapsedLanes || []), collapsedProjects: new Set(s.collapsedProjects || []), projectShowDone: new Set(s.projectShowDone || []) };
+    return { filter: s.filter || 'open', expanded: new Set(s.expanded || []), collapsedSections: new Set(s.collapsedSections || []), timelineOpen: s.timelineOpen !== false, flagsOpen: s.flagsOpen !== false, flagsShowAll: !!s.flagsShowAll, prsOpen: s.prsOpen !== false, prsShowDone: !!s.prsShowDone, reviewShowDone: !!s.reviewShowDone, docsOpen: !!s.docsOpen, scratchOpen: s.scratchOpen !== false, scratchShowDone: !!s.scratchShowDone, pinOpen: s.pinOpen || '', boards: new Set(s.boards || []), dismissedImports: new Set(s.dismissedImports || []), inboxOpen: s.inboxOpen !== false, collapsedLanes: new Set(s.collapsedLanes || []), collapsedProjects: new Set(s.collapsedProjects || []), projectShowDone: new Set(s.projectShowDone || []), theme: ['dark', 'light', 'auto'].includes(s.theme) ? s.theme : 'dark' };
   } catch (e) {
     return { filter: 'open', expanded: new Set(), collapsedSections: new Set(), timelineOpen: true, collapsedLanes: new Set(), collapsedProjects: new Set(), projectShowDone: new Set() };
   }
@@ -1114,7 +1231,7 @@ function loadUi() {
 
 function saveUi() {
   try {
-    localStorage.setItem('threads-ui', JSON.stringify({ filter: ui.filter, expanded: [...ui.expanded], collapsedSections: [...ui.collapsedSections], timelineOpen: ui.timelineOpen, flagsOpen: ui.flagsOpen, flagsShowAll: ui.flagsShowAll, prsOpen: ui.prsOpen, prsShowDone: ui.prsShowDone, reviewShowDone: ui.reviewShowDone, docsOpen: ui.docsOpen, scratchOpen: ui.scratchOpen, scratchShowDone: ui.scratchShowDone, pinOpen: ui.pinOpen, boards: [...ui.boards], dismissedImports: [...ui.dismissedImports], inboxOpen: ui.inboxOpen, collapsedLanes: [...ui.collapsedLanes], collapsedProjects: [...ui.collapsedProjects], projectShowDone: [...ui.projectShowDone] }));
+    localStorage.setItem('threads-ui', JSON.stringify({ filter: ui.filter, expanded: [...ui.expanded], collapsedSections: [...ui.collapsedSections], timelineOpen: ui.timelineOpen, flagsOpen: ui.flagsOpen, flagsShowAll: ui.flagsShowAll, prsOpen: ui.prsOpen, prsShowDone: ui.prsShowDone, reviewShowDone: ui.reviewShowDone, docsOpen: ui.docsOpen, scratchOpen: ui.scratchOpen, scratchShowDone: ui.scratchShowDone, pinOpen: ui.pinOpen, boards: [...ui.boards], dismissedImports: [...ui.dismissedImports], inboxOpen: ui.inboxOpen, collapsedLanes: [...ui.collapsedLanes], collapsedProjects: [...ui.collapsedProjects], projectShowDone: [...ui.projectShowDone], theme: ui.theme }));
   } catch (e) {}
 }
 
@@ -1138,7 +1255,7 @@ function normThread(r) {
 function normItem(r) {
   return {
     id: String(r.id), threadId: String(r.threadId || ''),
-    kind: KINDS[r.kind] || r.kind === 'link' || r.kind === 'scratch' || r.kind === 'entry' ? r.kind : 'note', text: String(r.text || ''),
+    kind: KINDS[r.kind] || r.kind === 'link' || r.kind === 'scratch' || r.kind === 'entry' || r.kind === 'tiletodo' ? r.kind : 'note', text: String(r.text || ''),
     done: isTrue(r.done),
     link: String(r.link || ''),
     refs: String(r.refs || '').split(',').map((s) => s.trim()).filter(Boolean),
@@ -1279,7 +1396,7 @@ function persistPending() {
 
 function saveCache() {
   const sheetLink = document.getElementById('sheetLink');
-  storeSet(CACHE_KEY, { at: now(), threads, items, projects, lists: lists.map((l) => Object.assign({}, l, { meta: JSON.stringify(l.meta) })), requests, sessions, coordThreads, acks, sync: Object.keys(syncInfo).map((k) => ({ key: k, value: syncInfo[k] })), slackThreads: slackThreads.map((r) => Object.assign({}, r, { recent: JSON.stringify(r.recent) })), slackSuggestions, slackCaptures, slackSummaries: slackSummaries.map((r) => Object.assign({}, r, { decisions: JSON.stringify(r.decisions), questions: JSON.stringify(r.questions) })), flags: flags.map((f) => f.raw), prs: prRows.map((r) => r.raw), focus: focusBlocks.map(focusRecord), docs: docs.map((d) => d.raw), imports, people, events: pevents, seen, journal, sheetUrl: sheetLink.style.display === 'none' ? '' : sheetLink.href });
+  storeSet(CACHE_KEY, { at: now(), threads, items, projects, lists: lists.map((l) => Object.assign({}, l, { meta: JSON.stringify(l.meta) })), requests, sessions, coordThreads, acks, sync: Object.keys(syncInfo).map((k) => ({ key: k, value: syncInfo[k] })), slackThreads: slackThreads.map((r) => Object.assign({}, r, { recent: JSON.stringify(r.recent) })), slackSuggestions, slackCaptures, slackSummaries: slackSummaries.map((r) => Object.assign({}, r, { decisions: JSON.stringify(r.decisions), questions: JSON.stringify(r.questions) })), flags: flags.map((f) => f.raw), prs: prRows.map((r) => r.raw), focus: focusBlocks.map(focusRecord), docs: docs.map((d) => d.raw), imports, people, events: pevents, seen, journal, dashboards, tiles: tiles.map(tileRecord), sheetUrl: sheetLink.style.display === 'none' ? '' : sheetLink.href });
 }
 
 function restorePending() {
@@ -1288,7 +1405,7 @@ function restorePending() {
 
 function overlayPending() {
   (inFlight || []).concat([...pending.values()]).forEach((op) => {
-    const tables = { Threads: [threads, normThread], Items: [items, normItem], Requests: [requests, normRequest], Projects: [projects, normProject], Focus: [focusBlocks, normFocus], Lists: [lists, normList], People: [people, normPerson], Events: [pevents, normPEvent], Seen: [seen, normSeen], Journal: [journal, normJournal] };
+    const tables = { Threads: [threads, normThread], Items: [items, normItem], Requests: [requests, normRequest], Projects: [projects, normProject], Focus: [focusBlocks, normFocus], Lists: [lists, normList], People: [people, normPerson], Events: [pevents, normPEvent], Seen: [seen, normSeen], Journal: [journal, normJournal], Dashboards: [dashboards, normDash], Tiles: [tiles, normTile] };
     if (!tables[op.table]) return;
     const [list, norm] = tables[op.table];
     const id = op.type === 'delete' ? op.id : String(op.record.id);
@@ -1443,6 +1560,7 @@ function linkify(text) {
 function firstLine(s) { return String(s).split('\n')[0]; }
 
 function render() {
+  if (dashMove && dashMove.started) { dashRenderPending = true; return; }
   const keep = {};
   document.querySelectorAll('input[data-focus], textarea[data-focus]').forEach((el) => { if (el.type !== 'checkbox' && !el.dataset.pp && el.value !== el.defaultValue) keep[el.dataset.focus] = el.value; });
   const active = document.activeElement;
@@ -1469,14 +1587,18 @@ function render() {
   const boardPid = viewProjectId() && ui.boards.has(viewProjectId()) ? viewProjectId() : '';
   const listsView = isListsView();
   const peopleView = isPeopleView();
+  const dashView = isDashView();
+  applyTheme();
   document.body.classList.toggle('lists-view', listsView);
   document.body.classList.toggle('people-view', peopleView);
-  const viewOn = peopleView ? 'view-people' : listsView ? 'view-lists' : 'view-threads';
+  document.body.classList.toggle('dash-view', dashView);
+  const viewOn = dashView ? 'view-dash' : peopleView ? 'view-people' : listsView ? 'view-lists' : 'view-threads';
   document.querySelectorAll('.view-seg button').forEach((b) => b.classList.toggle('on', b.dataset.action === viewOn));
-  document.getElementById('list').innerHTML = peopleView ? peoplePageHtml() : listsView ? listsPageHtml() : projectBannerHtml(list) + (boardPid ? boardHtml(boardPid) : threads.length || projects.length ? lanesHtml(list)
+  document.getElementById('list').innerHTML = dashView ? dashPageHtml() : peopleView ? peoplePageHtml() : listsView ? listsPageHtml() : projectBannerHtml(list) + (boardPid ? boardHtml(boardPid) : threads.length || projects.length ? lanesHtml(list)
     : '<div class="empty-state">No threads yet. Press <b>n</b> or click <b>+ New thread</b>.</div>');
   if (boardPid) requestAnimationFrame(drawBoardArrows);
   if (peopleView) ppAfterRender();
+  if (dashView) dashAfterRender();
 
   Object.keys(keep).forEach((k) => {
     const el = document.querySelector('[data-focus="' + k + '"]');
@@ -4180,7 +4302,7 @@ function removeItems(list, threadList) {
   const tids = new Set(threadList.map((t) => t.id));
   threads = threads.filter((t) => !tids.has(t.id));
   threadList.forEach((t) => queueDelete('Threads', t.id));
-  const word = (k) => ({ entry: 'item', scratch: 'item' }[k] || k);
+  const word = (k) => ({ entry: 'item', scratch: 'item', tiletodo: 'todo' }[k] || k);
   const what = threadList.length ? 'Deleted thread "' + (threadList[0].title || 'Untitled') + '"' : 'Deleted ' + (list.length === 1 ? (list[0].kind === 'entry' || list[0].kind === 'scratch' ? '1 item' : word(list[0].kind)) : list.length + ' items');
   showToast(what);
   render();
@@ -4363,6 +4485,7 @@ function dateAtX(grid, x) {
 
 function dropTarget(e) {
   if (!drag) return null;
+  if (drag.type === 'tiletodo' || drag.type === 'tilethread' || (drag.type === 'thread' && e.target.closest('.dash-tile'))) return dashDropTarget(e);
   const grid = e.target.closest('.tl-grid');
   if (grid) {
     if (e.target.closest('.tl-label')) return null;
@@ -4457,7 +4580,7 @@ document.addEventListener('dragstart', (e) => {
   const grip = e.target.closest && e.target.closest('[data-drag]');
   if (!grip) return;
   if (touch) return e.preventDefault();
-  drag = { type: grip.dataset.drag, id: grip.dataset.id };
+  drag = { type: grip.dataset.drag, id: grip.dataset.id, tile: grip.dataset.tile || '' };
   const src = grip.closest(DRAG_SRC[drag.type]) || grip.closest('.prow, .lcard');
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', drag.id);
@@ -4510,6 +4633,7 @@ function performDrop() {
   const d = drag;
   endDrag();
   if (!d || !info) return;
+  if (info.dash) return dashDrop(d, info);
   if (info.date) return d.type === 'thread' ? setThreadDue(d.id, info.date) : setItemDue(d.id, info.date);
   if (info.linkTo && String(d.id).startsWith('vs:')) return trackSession(d.id.slice(3), info.linkTo);
   if (info.linkTo) return attachLink(d.id, info.linkTo);
@@ -4536,7 +4660,7 @@ function endDrag() {
 }
 
 let touch = null;
-const DRAG_SRC = { thread: '.thread', item: '.item', project: '.project' };
+const DRAG_SRC = { thread: '.thread', item: '.item', project: '.project', tiletodo: '.dt-todo', tilethread: '.dt-trow' };
 
 function dragVisual(src) {
   if (src.matches('.thread')) return src.querySelector('.row');
@@ -4547,7 +4671,7 @@ function dragVisual(src) {
 function startTouchDrag() {
   const src = touch.handle.closest(DRAG_SRC[touch.type]) || touch.handle.closest('.prow, .lcard') || touch.handle;
   touch.active = true;
-  drag = { type: touch.type, id: touch.id };
+  drag = { type: touch.type, id: touch.id, tile: touch.tile || '' };
   const visual = dragVisual(src);
   const box = visual.getBoundingClientRect();
   const ghost = visual.cloneNode(true);
@@ -4603,7 +4727,7 @@ document.addEventListener('touchstart', (e) => {
   const handle = e.target.closest && e.target.closest('[data-drag]');
   if (!handle || editingThread || editingItem) return;
   const p = e.touches[0];
-  touch = { handle, type: handle.dataset.drag, id: handle.dataset.id, x: p.clientX, y: p.clientY, active: false };
+  touch = { handle, type: handle.dataset.drag, id: handle.dataset.id, tile: handle.dataset.tile || '', x: p.clientX, y: p.clientY, active: false };
   touch.timer = setTimeout(startTouchDrag, 300);
 }, { passive: true });
 
@@ -4656,6 +4780,14 @@ document.addEventListener('click', (e) => {
   if (focusOpen && !e.target.closest('#focusPanel, #focus')) {
     focusOpen = false;
     render();
+  }
+  if (dashEditNote && !e.target.closest('.dt-note-edit')) {
+    exitNote();
+    if (!e.target.closest('[data-action]')) return;
+  }
+  if (dashMenu && !e.target.closest('.dt-menu, [data-action="dash-menu"]')) {
+    dashMenu = '';
+    if (!e.target.closest('[data-action]')) return render();
   }
   const actEl = e.target.closest('[data-action]');
   if (!actEl) return;
@@ -4897,9 +5029,11 @@ document.addEventListener('click', (e) => {
   }
   if (action === 'board-import') return importBoard(actEl.dataset.import);
   if (action.startsWith('pp-')) return peopleAction(action, actEl);
+  if (action.startsWith('dash-')) return dashAction(action, actEl);
+  if (action === 'theme-cycle') return cycleTheme();
   if (/^(mini|slot)-/.test(action)) return threads2Action(action, actEl);
-  if (action === 'view-lists' || action === 'view-threads' || action === 'view-people') {
-    location.hash = action === 'view-lists' ? '#lists' : action === 'view-people' ? '#people' : '';
+  if (action === 'view-lists' || action === 'view-threads' || action === 'view-people' || action === 'view-dash') {
+    location.hash = { 'view-lists': '#lists', 'view-people': '#people', 'view-dash': '#dash' }[action] || '';
     if (action === 'view-threads' && location.hash) history.replaceState(null, '', location.pathname + location.search);
     return render();
   }
@@ -5002,6 +5136,7 @@ document.addEventListener('mousedown', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pp) return peopleChange(el);
+  if (el.dataset && el.dataset.dash) return dashChange(el);
   if (el.dataset.action === 'slot-pick') return el.value && setSlot(el.value, Number(el.dataset.slot));
   if (el.dataset.action === 'track-session' && el.value) {
     const [kind, id] = el.value.split(':');
@@ -5102,6 +5237,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pp) return peopleInput(el);
+  if (el.dataset && el.dataset.dash) return dashInput(el);
   if (el.dataset && el.dataset.action === 'focus-mins-input' && focusDraft) {
     focusDraft.minutes = Number(el.value) || 60;
     const btn = document.querySelector('#focusPanel .focus-start');
@@ -5132,6 +5268,7 @@ window.addEventListener('resize', () => requestAnimationFrame(drawBoardArrows));
 document.addEventListener('keydown', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pp) return peopleKey(e);
+  if (el.dataset && el.dataset.dash) return dashKey(e);
   if (docView && e.key === 'Escape') return closeDoc();
   const enterSaves = e.key === 'Enter' && !e.shiftKey && !e.isComposing;
   if (el.classList && el.classList.contains('ladd') && e.key === 'Escape' && laddOpen) {
@@ -5320,6 +5457,7 @@ window.addEventListener('hashchange', () => {
   window.scrollTo({ top: 0 });
   listEditing = null;
   if (!isPeopleView()) { pPerson = null; pPersonEdit = false; pEvent = null; }
+  if (!isDashView()) { dashMenu = ''; dashRenaming = ''; dashRenamingBoard = false; if (dashEditNote) { saveNoteNow(tileById(dashEditNote)); dashEditNote = ''; } }
   render();
 });
 
@@ -5337,7 +5475,7 @@ let lastSig = '';
 function canPoll() {
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   return document.visibilityState === 'visible' && !pending.size && !inFlight && !loading
-    && !editingItem && !editingThread && !drag && !touch && !/INPUT|TEXTAREA|SELECT/.test(tag);
+    && !editingItem && !editingThread && !drag && !touch && !dashMove && !/INPUT|TEXTAREA|SELECT/.test(tag);
 }
 
 setInterval(() => {
@@ -5353,7 +5491,7 @@ window.addEventListener('focus', syncSoon);
 document.addEventListener('visibilitychange', syncSoon);
 
 setInterval(() => {
-  if (!editingItem && !editingThread && !drag && document.activeElement === document.body) render();
+  if (!editingItem && !editingThread && !drag && !dashMove && document.activeElement === document.body) render();
 }, 60000);
 
 // ---------------------------------------------------------------- People: who you saw, and when
@@ -6002,6 +6140,665 @@ function peopleKey(e) {
   }
 }
 
+// ---------------------------------------------------------------- Dashboard: pages of freeform tiles (#dash)
+// Sheet tabs: Dashboards (id, name, position), Tiles (id, dashboard, kind, title, position, x, y, w, h, color, style, config).
+// Todo tiles keep their entries as Items rows (threadId = tile id, kind = 'tiletodo').
+const DASH_COLS = 24;
+const DASH_ROW = 24;
+const DASH_GAP = 12;
+const DASH_STEP_Y = DASH_ROW + DASH_GAP;
+const DASH_MIN = 4;
+const DASH_KINDS = { todos: 'Todos', notes: 'Notes', threads: 'Threads' };
+const DASH_SIZES = { todos: [6, 10], notes: [8, 10], threads: [8, 10] };
+const DASH_WIDTHS = { S: 6, M: 12, L: 16, XL: 24 };
+const DASH_PRESETS = [['#d86cf4', '#9b6cf6'], ['#22e3d2', '#4f86f0'], ['#3b9cff', '#5b4cf0'], ['#ff9a5a', '#f0508a'], ['#4ff0b4', '#22a6e3'], ['#ffd25a', '#ff7a45'], ['#ff5c8a', '#b44cf0'], ['#8c90ad', '#4a4f70']];
+const NOTE_CAP = 45000;
+const dui = Object.assign({ current: '' }, storeGet('threads-dash-ui') || {});
+let dashMenu = '';
+let dashEditNote = '';
+let dashRenaming = '';
+let dashRenamingBoard = false;
+let dashMove = null;
+let dashRenderPending = false;
+let dashSuppressClick = false;
+let noteTimer = null;
+const dashDoneOpen = new Set();
+
+function isDashView() { return location.hash === '#dash'; }
+function dashPhone() { return window.matchMedia('(max-width: 759px)').matches; }
+function saveDui() { storeSet('threads-dash-ui', { current: dui.current }); }
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+function normDash(r) { return { id: String(r.id), name: String(r.name || ''), position: num(r.position, 0), created: r.created || '', updated: r.updated || '' }; }
+
+function normTile(r) {
+  let config = r.config;
+  if (typeof config === 'string') { try { config = JSON.parse(config || '{}'); } catch (e) { config = {}; } }
+  if (!config || typeof config !== 'object') config = {};
+  const cs = (Array.isArray(r.color) ? r.color : String(r.color || '').split(',')).map((c) => String(c).trim());
+  const kind = DASH_KINDS[r.kind] ? String(r.kind) : 'todos';
+  const def = DASH_SIZES[kind];
+  const coord = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Math.max(0, Math.round(Number(v))));
+  return { id: String(r.id), dashboard: String(r.dashboard || ''), kind, title: String(r.title || ''), position: num(r.position, 0),
+    x: coord(r.x), y: coord(r.y), w: Math.max(DASH_MIN, Math.round(num(r.w, def[0]))), h: Math.max(DASH_MIN, Math.round(num(r.h, def[1]))),
+    color: HEX_RE.test(cs[0]) && HEX_RE.test(cs[1]) ? [cs[0], cs[1]] : DASH_PRESETS[0].slice(), style: r.style === 'filled' ? 'filled' : 'line',
+    config, created: r.created || '', updated: r.updated || '' };
+}
+
+function tileRecord(t) { return Object.assign({}, t, { config: JSON.stringify(t.config || {}), color: t.color.join(','), x: t.x == null ? '' : t.x, y: t.y == null ? '' : t.y }); }
+function saveTile(t) { t.updated = now(); queueUpsert('Tiles', tileRecord(t)); }
+function dashById(id) { return dashboards.find((d) => d.id === id) || null; }
+function tileById(id) { return tiles.find((t) => t.id === id) || null; }
+function sortedDashboards() { return dashboards.slice().sort((a, b) => a.position - b.position || (a.created < b.created ? -1 : 1)); }
+function currentDash() { return dashById(dui.current) || sortedDashboards()[0] || null; }
+function boardTiles(did) { return tiles.filter((t) => t.dashboard === did).sort((a, b) => a.position - b.position); }
+function overlaps(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+
+// The moved box keeps its place; anything it overlaps is pushed straight down, repeated until nothing overlaps.
+function settle(list, moved) {
+  const queue = [moved];
+  let guard = 0;
+  while (queue.length && guard++ < 20000) {
+    const a = queue.shift();
+    list.forEach((b) => {
+      if (b === a || !overlaps(a, b)) return;
+      if (b === moved) { a.y = moved.y + moved.h; queue.push(a); return; }
+      b.y = a.y + a.h;
+      queue.push(b);
+    });
+  }
+}
+
+function firstFree(list, w, h) {
+  const cols = Math.max(DASH_COLS, w);
+  for (let y = 0; y < 100000; y++) {
+    for (let x = 0; x + w <= cols; x++) {
+      const box = { x, y, w, h };
+      if (!list.some((b) => overlaps(box, b))) return box;
+    }
+  }
+  return { x: 0, y: 0, w, h };
+}
+
+function placeUnplaced(did) {
+  const list = boardTiles(did);
+  const placed = list.filter((t) => t.x != null && t.y != null);
+  list.filter((t) => t.x == null || t.y == null).forEach((t) => {
+    const b = firstFree(placed, t.w, t.h);
+    t.x = b.x;
+    t.y = b.y;
+    placed.push(t);
+    saveTile(t);
+  });
+  return list;
+}
+
+function commitLayout(did, moved, before) {
+  const list = boardTiles(did);
+  settle(list, moved);
+  list.forEach((t) => {
+    const o = before && before[t.id];
+    if (!o || o.x !== t.x || o.y !== t.y || o.w !== t.w || o.h !== t.h) saveTile(t);
+  });
+}
+
+function boxesOf(did) {
+  const m = {};
+  boardTiles(did).forEach((t) => { m[t.id] = { x: t.x, y: t.y, w: t.w, h: t.h }; });
+  return m;
+}
+
+function canvasSize(list) {
+  const right = list.reduce((m, t) => Math.max(m, t.x + t.w), 0);
+  const bottom = list.reduce((m, t) => Math.max(m, t.y + t.h), 0);
+  return { cols: Math.max(DASH_COLS, right + 8), rows: Math.max(30, bottom + 14) };
+}
+
+function tileTitle(t) {
+  if (t.title) return t.title;
+  if (t.kind === 'threads' && t.config.mode === 'filter') return threadFilterLabel(t.config) || 'Threads';
+  return DASH_KINDS[t.kind];
+}
+
+function threadFilterLabel(c) {
+  const st = c.status ? (c.status === 'open' ? 'Open' : c.status[0].toUpperCase() + c.status.slice(1)) : 'All';
+  const p = c.project && projectById(c.project);
+  const sec = c.section && SECTIONS.find((s) => s.id === c.section);
+  return st + (p ? ' in ' + p.name : '') + (sec ? ' (' + sec.label + ')' : '');
+}
+
+function dashThreadList(t) {
+  const c = t.config;
+  if (c.mode !== 'filter') return (c.picks || []).map(threadById).filter(Boolean);
+  const inProj = c.project && projectById(c.project) ? subtreeIds(c.project) : null;
+  return threads.filter((x) => (!c.status || (c.status === 'open' ? x.status !== 'done' : x.status === c.status))
+    && (!inProj || inProj.has(x.project)) && (!c.section || x.section === c.section))
+    .sort((a, b) => (a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : 0));
+}
+
+function tileCount(t) {
+  if (t.kind === 'todos') return itemsOf(t.id, 'tiletodo').filter((i) => !i.done).length;
+  if (t.kind === 'threads') return dashThreadList(t).length;
+  return '';
+}
+
+function dueChip(due) {
+  if (!due) return '';
+  const n = daysSince(due);
+  const cls = n > 0 ? 'red' : n >= -2 ? 'amber' : 'blue';
+  return '<span class="dchip ' + cls + '" title="Due ' + esc(dateLabel(due, true)) + '">' + esc(n === 0 ? 'today' : n === -1 ? 'tomorrow' : dateLabel(due)) + '</span>';
+}
+
+function todosTileHtml(t) {
+  const all = itemsOf(t.id, 'tiletodo');
+  const open = all.filter((i) => !i.done);
+  const done = all.filter((i) => i.done);
+  const row = (i) => '<div class="dt-todo' + (i.done ? ' done' : '') + '" data-todo="' + i.id + '" data-tile="' + t.id + '">'
+    + (i.done ? '<span class="dt-gripgap"></span>' : '<span class="grip" draggable="true" data-drag="tiletodo" data-id="' + i.id + '" data-tile="' + t.id + '" title="Drag to reorder"></span>')
+    + '<input type="checkbox" data-action="dash-todo-check" data-id="' + i.id + '"' + (i.done ? ' checked' : '') + '>'
+    + '<span class="dt-ttext">' + linkify(i.text) + '</span>'
+    + '<button type="button" class="dt-x" data-action="dash-todo-del" data-id="' + i.id + '" title="Delete">&times;</button></div>';
+  return '<input class="dt-add" data-dash="todo-add" data-tile="' + t.id + '" data-focus="dt-add:' + t.id + '" placeholder="Add a todo (Enter)" autocomplete="off" enterkeyhint="done">'
+    + '<div class="dt-todos">' + open.map(row).join('') + '</div>'
+    + (!all.length ? '<div class="dt-empty">Nothing yet.</div>' : '')
+    + (done.length ? '<div class="dt-done-bar"><button type="button" class="linkish" data-action="dash-done-toggle" data-id="' + t.id + '">' + (dashDoneOpen.has(t.id) ? '&#9662; ' : '&#9656; ') + done.length + ' done</button>'
+      + '<span class="muted">-</span><button type="button" class="linkish" data-action="dash-clear" data-id="' + t.id + '">Clear</button></div>'
+      + (dashDoneOpen.has(t.id) ? '<div class="dt-todos">' + done.map(row).join('') + '</div>' : '') : '');
+}
+
+function notesTileHtml(t) {
+  const text = String(t.config.text || '');
+  if (dashEditNote === t.id) {
+    return '<textarea class="dt-note-edit" data-dash="note" data-tile="' + t.id + '" data-focus="dt-note:' + t.id + '" maxlength="' + NOTE_CAP + '" placeholder="Write here. Markdown works: # heading, - list, - [ ] todo, **bold**, `code`">' + esc(text) + '</textarea>'
+      + '<div class="dt-note-cap' + (text.length >= NOTE_CAP ? '' : ' hidden') + '">That is the most one Sheet cell holds (' + NOTE_CAP.toLocaleString() + ' characters). Nothing past it is saved.</div>';
+  }
+  return '<div class="dt-md md" data-action="dash-note-edit" data-id="' + t.id + '" title="Click to edit">' + (text.trim() ? mdToHtml(text) : '<span class="muted">Click to write. Markdown works.</span>') + '</div>';
+}
+
+function threadsTileHtml(t) {
+  const c = t.config;
+  const pick = c.mode !== 'filter';
+  const list = dashThreadList(t);
+  const rows = list.map((x) => {
+    const subs = itemsOf(x.id, 'task');
+    const openN = subs.filter((i) => !i.done).length;
+    const next = subs.find((i) => !i.done);
+    const note = !next && itemsOf(x.id, 'note')[0];
+    const sub = next ? next.text : note ? firstLine(note.text) : '';
+    return '<div class="dt-trow" data-action="dash-open-thread" data-id="' + x.id + '" data-trow="' + x.id + '" data-tile="' + t.id + '" title="Open in Threads">'
+      + (pick ? '<span class="grip" draggable="true" data-drag="tilethread" data-id="' + x.id + '" data-tile="' + t.id + '" title="Drag to reorder"></span>' : '')
+      + '<span class="sdot s-' + x.status + '" title="' + x.status + '"></span>'
+      + '<span class="dt-tt">' + esc(x.title || 'Untitled') + '</span>'
+      + '<span class="dt-tsub">' + esc(sub) + '</span>'
+      + dueChip(x.due) + (openN ? '<span class="dchip green" title="Open subtasks">' + openN + '</span>' : '')
+      + (pick ? '<button type="button" class="dt-x" data-action="dash-unpick" data-id="' + x.id + '" data-tile="' + t.id + '" title="Remove from this tile">&times;</button>' : '') + '</div>';
+  }).join('');
+  const picked = new Set(c.picks || []);
+  const options = threads.filter((x) => !picked.has(x.id) && x.status !== 'done').sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+  return '<div class="dt-threads">' + (rows || '<div class="dt-empty">' + (pick ? 'Drag threads here or add one below.' : 'No threads match.') + '</div>') + '</div>'
+    + (pick ? '<select class="dt-pick" data-dash="pick" data-tile="' + t.id + '"><option value="">+ Add a thread</option>' + options.map((x) => '<option value="' + x.id + '">' + esc(x.title || 'Untitled') + '</option>').join('') + '</select>' : '');
+}
+
+function tileMenuHtml(t) {
+  const seg = (action, key, cur, opts) => '<span class="seg">' + Object.keys(opts).map((k) => '<button type="button" data-action="' + action + '" data-id="' + t.id + '" data-v="' + k + '" class="' + (String(cur) === String(k) ? 'on' : '') + '">' + opts[k] + '</button>').join('') + '</span>';
+  const c = t.config;
+  const sel = (key, cur, opts) => '<select data-dash="' + key + '" data-tile="' + t.id + '">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (cur === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+  const widthKey = Object.keys(DASH_WIDTHS).find((k) => DASH_WIDTHS[k] === t.w) || '';
+  return '<div class="dt-menu" data-menu="' + t.id + '">'
+    + '<div class="dt-mlabel">Color</div><div class="dt-swatches">' + DASH_PRESETS.map((p) => '<button type="button" class="dt-swatch' + (p[0] === t.color[0] && p[1] === t.color[1] ? ' on' : '') + '" data-action="dash-color" data-id="' + t.id + '" data-c="' + p.join(',') + '" style="background:linear-gradient(135deg,' + p[0] + ',' + p[1] + ')" title="' + p.join(' to ') + '"></button>').join('') + '</div>'
+    + '<div class="dt-custom"><span class="muted">Custom</span><input type="color" data-dash="c0" data-tile="' + t.id + '" value="' + t.color[0] + '"><input type="color" data-dash="c1" data-tile="' + t.id + '" value="' + t.color[1] + '"></div>'
+    + '<div class="dt-mlabel">Header</div>' + seg('dash-style', 'style', t.style, { line: 'Accent line', filled: 'Filled' })
+    + '<div class="dt-mlabel">Width</div>' + seg('dash-width', 'w', widthKey, { S: 'S', M: 'M', L: 'L', XL: 'XL' })
+    + (t.kind === 'threads' ? '<div class="dt-mlabel">Show</div>' + seg('dash-tmode', 'mode', c.mode === 'filter' ? 'filter' : 'pick', { pick: 'Picked threads', filter: 'Filter' })
+      + (c.mode === 'filter' ? '<div class="dt-filters">'
+        + sel('tf-status', c.status || '', [['', 'Any status'], ['open', 'Open (not done)']].concat(STATUSES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])))
+        + sel('tf-project', c.project || '', [['', 'Any project']].concat(projects.slice().sort((a, b) => projectPath(a).localeCompare(projectPath(b))).map((p) => [p.id, projectPath(p)])))
+        + sel('tf-section', c.section || '', [['', 'Any section']].concat(SECTIONS.map((s) => [s.id, s.label]))) + '</div>' : '') : '')
+    + '<div class="dt-mactions"><button type="button" data-action="dash-fit" data-id="' + t.id + '">Fit content</button><span class="spacer"></span>'
+    + '<button type="button" class="danger" data-action="dash-delete-tile" data-id="' + t.id + '">Delete tile</button></div></div>';
+}
+
+function tileHtml(t) {
+  const body = t.kind === 'todos' ? todosTileHtml(t) : t.kind === 'notes' ? notesTileHtml(t) : threadsTileHtml(t);
+  const count = tileCount(t);
+  return '<section class="dash-tile style-' + t.style + (dashMenu === t.id ? ' menu-open' : '') + '" data-tile="' + t.id + '" data-kind="' + t.kind + '" style="grid-column:' + (t.x + 1) + ' / span ' + t.w + ';grid-row:' + (t.y + 1) + ' / span ' + t.h + ';--a:' + t.color[0] + ';--b:' + t.color[1] + ';--h:' + t.h + '">'
+    + '<div class="dt-head" data-tile-move="' + t.id + '">'
+    + '<button type="button" class="dt-dot" data-action="dash-menu" data-id="' + t.id + '" title="Tile settings"></button>'
+    + '<span class="dt-kind">' + DASH_KINDS[t.kind] + '</span>'
+    + (dashRenaming === t.id ? '<input class="dt-title-input" data-dash="title" data-tile="' + t.id + '" data-focus="dt-title:' + t.id + '" value="' + esc(t.title) + '" placeholder="' + esc(tileTitle(Object.assign({}, t, { title: '' }))) + '" autocomplete="off">'
+      : '<span class="dt-title" data-action="dash-rename" data-id="' + t.id + '" title="Click to rename">' + esc(tileTitle(t)) + '</span>')
+    + '<span class="dt-count">' + (count === '' ? '' : count) + '</span></div>'
+    + '<div class="dt-body' + (dashEditNote === t.id ? ' editing' : '') + '">' + body + '</div>'
+    + '<div class="dt-resize" data-tile-resize="' + t.id + '" title="Drag to resize"></div>'
+    + (dashMenu === t.id ? tileMenuHtml(t) : '') + '</section>';
+}
+
+function dashPageHtml() {
+  const boards = sortedDashboards();
+  const cur = currentDash();
+  if (cur && dui.current !== cur.id) { dui.current = cur.id; saveDui(); }
+  const side = '<aside class="dash-side"><div class="dash-side-h">Dashboards</div><div class="dash-boards">'
+    + boards.map((d) => (cur && d.id === cur.id && dashRenamingBoard
+      ? '<input class="dash-board-input" data-dash="board-name" data-focus="dash-board-name" value="' + esc(d.name) + '" autocomplete="off">'
+      : '<button type="button" class="dash-board' + (cur && d.id === cur.id ? ' on' : '') + '" data-action="dash-open" data-id="' + d.id + '">' + esc(d.name || 'Untitled') + '</button>')).join('') + '</div>'
+    + '<button type="button" class="dash-new" data-action="dash-new">+ New dashboard</button>'
+    + (cur ? '<div class="dash-board-tools"><button type="button" class="linkish" data-action="dash-rename-board">Rename</button><button type="button" class="linkish danger" data-action="dash-delete-board">Delete</button></div>' : '')
+    + '<div class="dash-side-h">Add tile</div><div class="dash-add">' + Object.keys(DASH_KINDS).map((k) => '<button type="button" data-action="dash-add" data-kind="' + k + '">+ ' + DASH_KINDS[k] + '</button>').join('') + '</div></aside>';
+  if (!cur) return '<div class="dash-page">' + side + '<div class="dash-scroll"><div class="dash-empty"><b>No dashboards yet.</b><span class="muted">Make one, then add Todos, Notes and Threads tiles you can place anywhere.</span><button type="button" class="primary" data-action="dash-new">+ New dashboard</button></div></div></div>';
+  const list = placeUnplaced(cur.id);
+  const size = canvasSize(list);
+  const ordered = list.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  return '<div class="dash-page">' + side + '<div class="dash-scroll">'
+    + (list.length ? '' : '<div class="dash-hint">Add a tile from the left. Drag a tile by its header, resize it from the bottom-right corner. The canvas grows to the right and down.</div>')
+    + '<div class="dash-canvas" style="--cols:' + size.cols + ';--rows:' + size.rows + '">' + ordered.map(tileHtml).join('') + '</div></div></div>';
+}
+
+function dashAfterRender() {
+  const scroll = document.querySelector('.dash-scroll');
+  const canvas = document.querySelector('.dash-canvas');
+  if (!scroll || !canvas) return;
+  const pad = parseFloat(getComputedStyle(scroll).paddingLeft) || 0;
+  const colw = Math.max(28, (scroll.clientWidth - pad * 2 - (DASH_COLS - 1) * DASH_GAP) / DASH_COLS);
+  canvas.style.setProperty('--colw', colw.toFixed(2) + 'px');
+}
+window.addEventListener('resize', () => { if (isDashView()) dashAfterRender(); });
+
+function newDashboard() {
+  const d = normDash({ id: uid(), name: 'Dashboard ' + (dashboards.length + 1), position: dashboards.reduce((m, x) => Math.max(m, x.position + 1), 0), created: now(), updated: now() });
+  dashboards.push(d);
+  queueUpsert('Dashboards', d);
+  dui.current = d.id;
+  saveDui();
+  return d;
+}
+
+function addTile(kind) {
+  let cur = currentDash();
+  if (!cur) cur = newDashboard();
+  const list = placeUnplaced(cur.id);
+  const [w, h] = DASH_SIZES[kind];
+  const spot = firstFree(list, w, h);
+  const t = normTile({ id: uid(), dashboard: cur.id, kind, position: list.reduce((m, x) => Math.max(m, x.position + 1), 0), x: spot.x, y: spot.y, w, h,
+    color: DASH_PRESETS[list.length % DASH_PRESETS.length].join(','), style: 'line', config: kind === 'threads' ? { mode: 'pick', picks: [] } : kind === 'notes' ? { text: '' } : {}, created: now() });
+  tiles.push(t);
+  saveTile(t);
+  dashMenu = '';
+  if (kind === 'notes') { dashEditNote = t.id; pendingFocus = 'dt-note:' + t.id; }
+  else if (kind === 'todos') pendingFocus = 'dt-add:' + t.id;
+  render();
+  const el = document.querySelector('[data-tile="' + t.id + '"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  return t;
+}
+
+function deleteTile(t) {
+  const its = items.filter((i) => i.threadId === t.id && i.kind === 'tiletodo');
+  const savedT = Object.assign({}, t, { config: JSON.parse(JSON.stringify(t.config)), color: t.color.slice() });
+  const savedI = its.map((i) => Object.assign({}, i));
+  tiles = tiles.filter((x) => x !== t);
+  queueDelete('Tiles', t.id);
+  items = items.filter((i) => !its.includes(i));
+  its.forEach((i) => queueDelete('Items', i.id));
+  undoAction = () => {
+    tiles.push(savedT);
+    saveTile(savedT);
+    savedI.forEach((i) => { items.push(i); queueUpsert('Items', i); });
+  };
+  dashMenu = '';
+  if (dashEditNote === t.id) dashEditNote = '';
+  showToast('Deleted tile "' + tileTitle(savedT) + '"');
+  render();
+}
+
+function deleteBoard(d) {
+  const ts = boardTiles(d.id);
+  if (!confirm('Delete dashboard "' + (d.name || 'Untitled') + '"' + (ts.length ? ' and its ' + ts.length + ' tile' + (ts.length === 1 ? '' : 's') : '') + '? This cannot be undone.')) return;
+  ts.forEach((t) => {
+    items.filter((i) => i.threadId === t.id && i.kind === 'tiletodo').forEach((i) => queueDelete('Items', i.id));
+    items = items.filter((i) => i.threadId !== t.id || i.kind !== 'tiletodo');
+    queueDelete('Tiles', t.id);
+  });
+  tiles = tiles.filter((t) => t.dashboard !== d.id);
+  dashboards = dashboards.filter((x) => x !== d);
+  queueDelete('Dashboards', d.id);
+  const next = sortedDashboards()[0];
+  dui.current = next ? next.id : '';
+  saveDui();
+  render();
+}
+
+function fitTile(t) {
+  const el = document.querySelector('.dash-tile[data-tile="' + t.id + '"]');
+  if (!el) return;
+  const head = el.querySelector('.dt-head');
+  const body = el.querySelector('.dt-body');
+  const prevH = body.style.height;
+  body.style.flex = 'none';
+  body.style.height = 'auto';
+  const need = head.offsetHeight + body.scrollHeight + 4;
+  body.style.flex = '';
+  body.style.height = prevH;
+  const before = boxesOf(t.dashboard);
+  t.h = Math.max(DASH_MIN, Math.ceil((need + DASH_GAP) / DASH_STEP_Y));
+  commitLayout(t.dashboard, t, before);
+}
+
+function addTodo(tid, el) {
+  const text = el.value.trim();
+  if (!text) return;
+  const list = itemsOf(tid, 'tiletodo');
+  const i = normItem({ id: uid(), threadId: tid, kind: 'tiletodo', text, done: false, position: list.reduce((m, x) => Math.max(m, x.position + 1), 0), created: now() });
+  items.push(i);
+  saveItem(i);
+  el.value = '';
+  pendingFocus = 'dt-add:' + tid;
+  render();
+}
+
+function saveNoteNow(t) {
+  clearTimeout(noteTimer);
+  noteTimer = null;
+  if (t && t._dirty) { delete t._dirty; saveTile(t); }
+}
+
+function exitNote() {
+  const t = tileById(dashEditNote);
+  dashEditNote = '';
+  saveNoteNow(t);
+  render();
+}
+
+function commitTileTitle(el, cancel) {
+  const t = tileById(el.dataset.tile);
+  dashRenaming = '';
+  if (t && !cancel && el.value.trim() !== t.title) { t.title = el.value.trim(); saveTile(t); }
+  render();
+}
+
+function commitBoardName(el, cancel) {
+  const d = currentDash();
+  dashRenamingBoard = false;
+  if (d && !cancel && el.value.trim() && el.value.trim() !== d.name) { d.name = el.value.trim(); d.updated = now(); queueUpsert('Dashboards', d); }
+  render();
+}
+
+function openThreadFromDash(id) {
+  if (!threadById(id)) return;
+  history.pushState(null, '', location.pathname + location.search);
+  dashMenu = '';
+  goto(id);
+}
+
+function dashAction(action, el) {
+  const id = el.dataset.id;
+  if (action === 'dash-open') { dui.current = id; saveDui(); dashMenu = ''; dashRenamingBoard = false; return render(); }
+  if (action === 'dash-new') { newDashboard(); dashRenamingBoard = true; pendingFocus = 'dash-board-name'; return render(); }
+  if (action === 'dash-rename-board') { dashRenamingBoard = true; pendingFocus = 'dash-board-name'; return render(); }
+  if (action === 'dash-delete-board') { const d = currentDash(); return d && deleteBoard(d); }
+  if (action === 'dash-add') return addTile(el.dataset.kind);
+  if (action === 'dash-todo-check') {
+    const i = itemById(id);
+    if (!i) return;
+    i.done = !i.done;
+    saveItem(i);
+    return render();
+  }
+  if (action === 'dash-todo-del') { const i = itemById(id); return i && (removeItems([i]), render()); }
+  if (action === 'dash-done-toggle') { if (dashDoneOpen.has(id)) dashDoneOpen.delete(id); else dashDoneOpen.add(id); return render(); }
+  if (action === 'dash-clear') { const done = itemsOf(id, 'tiletodo').filter((i) => i.done); if (done.length) removeItems(done); return render(); }
+  if (action === 'dash-open-thread') return openThreadFromDash(id);
+  const t = tileById(el.dataset.tile || id);
+  if (!t) return;
+  if (action === 'dash-menu') { dashMenu = dashMenu === t.id ? '' : t.id; return render(); }
+  if (action === 'dash-rename') { dashRenaming = t.id; pendingFocus = 'dt-title:' + t.id; return render(); }
+  if (action === 'dash-note-edit') { if (getSelection && String(getSelection()).length) return; dashEditNote = t.id; pendingFocus = 'dt-note:' + t.id; return render(); }
+  if (action === 'dash-unpick') { t.config.picks = (t.config.picks || []).filter((x) => x !== el.dataset.id); saveTile(t); return render(); }
+  if (action === 'dash-color') { t.color = el.dataset.c.split(','); saveTile(t); return render(); }
+  if (action === 'dash-style') { t.style = el.dataset.v === 'filled' ? 'filled' : 'line'; saveTile(t); return render(); }
+  if (action === 'dash-width') { const before = boxesOf(t.dashboard); t.w = DASH_WIDTHS[el.dataset.v] || t.w; commitLayout(t.dashboard, t, before); return render(); }
+  if (action === 'dash-tmode') { t.config.mode = el.dataset.v === 'filter' ? 'filter' : 'pick'; if (!t.config.picks) t.config.picks = []; saveTile(t); return render(); }
+  if (action === 'dash-fit') { fitTile(t); return render(); }
+  if (action === 'dash-delete-tile') return deleteTile(t);
+}
+
+function dashInput(el) {
+  const k = el.dataset.dash;
+  const t = tileById(el.dataset.tile);
+  if (k === 'note' && t) {
+    t.config.text = el.value.slice(0, NOTE_CAP);
+    t._dirty = true;
+    const cap = el.parentNode.querySelector('.dt-note-cap');
+    if (cap) cap.classList.toggle('hidden', el.value.length < NOTE_CAP);
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => saveNoteNow(t), 1200);
+  } else if ((k === 'c0' || k === 'c1') && t) {
+    t.color[k === 'c0' ? 0 : 1] = el.value;
+    const tileEl = el.closest('.dash-tile');
+    if (tileEl) tileEl.style.setProperty(k === 'c0' ? '--a' : '--b', el.value);
+  }
+}
+
+function dashChange(el) {
+  const k = el.dataset.dash;
+  const t = tileById(el.dataset.tile);
+  if ((k === 'c0' || k === 'c1') && t) { t.color[k === 'c0' ? 0 : 1] = el.value; saveTile(t); return render(); }
+  if (k === 'pick' && t && el.value) { t.config.picks = (t.config.picks || []).concat(el.value); saveTile(t); return render(); }
+  if (/^tf-/.test(k) && t) { t.config[{ 'tf-status': 'status', 'tf-project': 'project', 'tf-section': 'section' }[k]] = el.value; saveTile(t); return render(); }
+  if (k === 'title' && dashRenaming) return commitTileTitle(el, false);
+  if (k === 'board-name' && dashRenamingBoard) return commitBoardName(el, false);
+}
+
+function dashKey(e) {
+  const el = e.target;
+  const k = el.dataset.dash;
+  const enter = e.key === 'Enter' && !e.isComposing;
+  if (k === 'todo-add' && enter) { e.preventDefault(); return addTodo(el.dataset.tile, el); }
+  if (k === 'title') {
+    if (enter) { e.preventDefault(); return commitTileTitle(el, false); }
+    if (e.key === 'Escape') { e.preventDefault(); dashRenaming = ''; return render(); }
+  }
+  if (k === 'board-name') {
+    if (enter) { e.preventDefault(); return commitBoardName(el, false); }
+    if (e.key === 'Escape') { e.preventDefault(); dashRenamingBoard = false; return render(); }
+  }
+  if (k === 'note' && e.key === 'Escape') { e.preventDefault(); return exitNote(); }
+}
+
+document.addEventListener('focusout', (e) => {
+  if (rendering || !isDashView()) return;
+  const el = e.target;
+  if (!el.dataset || !el.dataset.dash) return;
+  if (el.dataset.dash === 'note') {
+    setTimeout(() => { if (dashEditNote === el.dataset.tile && document.activeElement !== el && !rendering) exitNote(); }, 0);
+  } else if (el.dataset.dash === 'title' && dashRenaming) {
+    setTimeout(() => { if (dashRenaming && !rendering) commitTileTitle(el, false); }, 0);
+  } else if (el.dataset.dash === 'board-name' && dashRenamingBoard) {
+    setTimeout(() => { if (dashRenamingBoard && !rendering) commitBoardName(el, false); }, 0);
+  }
+});
+
+// Drops from the app's drag-and-drop (todo reorder, thread rows onto a Threads tile).
+function dashDropTarget(e) {
+  if (drag.type === 'tiletodo') {
+    const row = e.target.closest('.dt-todo');
+    const i = itemById(drag.id);
+    if (!row || !i || row.dataset.todo === drag.id || row.dataset.tile !== i.threadId || row.classList.contains('done')) return null;
+    const r = row.getBoundingClientRect();
+    const before = e.clientY < r.top + r.height / 2;
+    return { el: row, cls: before ? 'drop-before' : 'drop-after', info: { dash: 'todo', targetId: row.dataset.todo, before } };
+  }
+  const tileEl = e.target.closest('.dash-tile[data-kind="threads"]');
+  if (!tileEl) return null;
+  const t = tileById(tileEl.dataset.tile);
+  if (!t || t.config.mode === 'filter') return null;
+  const row = e.target.closest('.dt-trow');
+  if (row && row.dataset.trow !== drag.id) {
+    const r = row.getBoundingClientRect();
+    const before = e.clientY < r.top + r.height / 2;
+    return { el: row, cls: before ? 'drop-before' : 'drop-after', info: { dash: 'thread', tileId: t.id, targetId: row.dataset.trow, before } };
+  }
+  if (row) return null;
+  return { el: tileEl, cls: 'drop-into', info: { dash: 'thread', tileId: t.id } };
+}
+
+function dashDrop(d, info) {
+  if (info.dash === 'todo') {
+    const i = itemById(d.id);
+    if (!i) return;
+    const all = itemsOf(i.threadId, 'tiletodo');
+    const open = all.filter((x) => !x.done && x !== i);
+    let idx = open.findIndex((x) => x.id === info.targetId);
+    if (idx < 0) idx = open.length;
+    else if (!info.before) idx += 1;
+    open.splice(idx, 0, i);
+    renumber(open.concat(all.filter((x) => x.done)), saveItem);
+    return render();
+  }
+  const t = tileById(info.tileId);
+  if (!t || !threadById(d.id)) return;
+  const picks = (t.config.picks || []).filter((x) => x !== d.id);
+  let idx = info.targetId ? picks.indexOf(info.targetId) : -1;
+  if (idx < 0) idx = picks.length;
+  else if (!info.before) idx += 1;
+  picks.splice(idx, 0, d.id);
+  t.config.picks = picks;
+  saveTile(t);
+  render();
+}
+
+// Move (drag the header) and resize (drag the corner) with pointer events, snapping to grid cells.
+function placeTileEl(el, b) {
+  el.style.gridColumn = (b.x + 1) + ' / span ' + b.w;
+  el.style.gridRow = (b.y + 1) + ' / span ' + b.h;
+  el.style.setProperty('--h', b.h);
+}
+
+function dashMoveUpdate() {
+  const m = dashMove;
+  if (!m) return;
+  const dx = m.px - m.sx + (m.scroll.scrollLeft - m.sl);
+  const dy = m.py - m.sy + (m.scroll.scrollTop - m.st);
+  const boxes = Object.keys(m.before).map((id) => Object.assign({ id }, m.before[id]));
+  const me = boxes.find((b) => b.id === m.t.id);
+  if (m.mode === 'move') {
+    me.x = Math.max(0, Math.round(m.before[m.t.id].x + dx / m.cellW));
+    me.y = Math.max(0, Math.round(m.before[m.t.id].y + dy / DASH_STEP_Y));
+  } else {
+    me.w = Math.max(DASH_MIN, Math.round(m.before[m.t.id].w + dx / m.cellW));
+    me.h = Math.max(DASH_MIN, Math.round(m.before[m.t.id].h + dy / DASH_STEP_Y));
+  }
+  settle(boxes, me);
+  boxes.forEach((b) => { const el = document.querySelector('.dash-tile[data-tile="' + b.id + '"]'); if (el) placeTileEl(el, b); });
+  const size = canvasSize(boxes);
+  const canvas = document.querySelector('.dash-canvas');
+  canvas.style.setProperty('--cols', size.cols);
+  canvas.style.setProperty('--rows', size.rows);
+  m.preview = boxes;
+}
+
+function dashAutoScroll() {
+  const m = dashMove;
+  if (!m || !m.started) return;
+  const r = m.scroll.getBoundingClientRect();
+  const edge = 48;
+  const vx = m.px > r.right - edge ? (m.px - r.right + edge) / 3 : m.px < r.left + edge ? -(r.left + edge - m.px) / 3 : 0;
+  const vy = m.py > r.bottom - edge ? (m.py - r.bottom + edge) / 3 : m.py < r.top + edge ? -(r.top + edge - m.py) / 3 : 0;
+  if (vx || vy) {
+    m.scroll.scrollBy(vx, vy);
+    dashMoveUpdate();
+  }
+  m.raf = requestAnimationFrame(dashAutoScroll);
+}
+
+document.addEventListener('pointerdown', (e) => {
+  if (!isDashView() || e.button !== 0 || dashPhone()) return;
+  const rz = e.target.closest('[data-tile-resize]');
+  const hd = !rz && e.target.closest('[data-tile-move]');
+  if (!rz && !hd) return;
+  if (hd && e.target.closest('button, input, select, textarea, a')) return;
+  const t = tileById(rz ? rz.dataset.tileResize : hd.dataset.tileMove);
+  const scroll = document.querySelector('.dash-scroll');
+  const canvas = document.querySelector('.dash-canvas');
+  if (!t || !scroll || !canvas) return;
+  e.preventDefault();
+  const colw = parseFloat(canvas.style.getPropertyValue('--colw')) || 40;
+  dashMove = { mode: rz ? 'resize' : 'move', t, el: e.target.closest('.dash-tile'), sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY,
+    sl: scroll.scrollLeft, st: scroll.scrollTop, scroll, cellW: colw + DASH_GAP, before: boxesOf(t.dashboard), started: false, pointerId: e.pointerId };
+});
+
+document.addEventListener('pointermove', (e) => {
+  const m = dashMove;
+  if (!m || e.pointerId !== m.pointerId) return;
+  m.px = e.clientX;
+  m.py = e.clientY;
+  if (!m.started) {
+    if (Math.hypot(m.px - m.sx, m.py - m.sy) < 4) return;
+    m.started = true;
+    m.el.classList.add('dt-moving');
+    document.body.classList.add('dash-moving', m.mode === 'move' ? 'dash-grabbing' : 'dash-resizing');
+    try { m.el.setPointerCapture(m.pointerId); } catch (err) {}
+    if (dashMenu) { dashMenu = ''; const menu = document.querySelector('.dt-menu'); if (menu) menu.remove(); }
+    m.raf = requestAnimationFrame(dashAutoScroll);
+  }
+  dashMoveUpdate();
+});
+
+function endDashMove(cancel) {
+  const m = dashMove;
+  if (!m) return;
+  dashMove = null;
+  cancelAnimationFrame(m.raf);
+  document.body.classList.remove('dash-moving', 'dash-grabbing', 'dash-resizing');
+  if (!m.started) return;
+  if (!cancel) {
+    dashSuppressClick = true;
+    setTimeout(() => { dashSuppressClick = false; }, 60);
+  }
+  if (!cancel && m.preview) {
+    m.preview.forEach((b) => {
+      const t = tileById(b.id);
+      const o = m.before[b.id];
+      if (!t || (o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h)) return;
+      Object.assign(t, { x: b.x, y: b.y, w: b.w, h: b.h });
+      saveTile(t);
+    });
+  }
+  dashRenderPending = false;
+  render();
+}
+
+document.addEventListener('pointerup', (e) => { if (dashMove && e.pointerId === dashMove.pointerId) endDashMove(false); });
+document.addEventListener('pointercancel', (e) => { if (dashMove && e.pointerId === dashMove.pointerId) endDashMove(true); });
+document.addEventListener('click', (e) => {
+  if (dashSuppressClick) { dashSuppressClick = false; e.stopPropagation(); e.preventDefault(); }
+}, true);
+
+// ---------------------------------------------------------------- Theme: Dark (default), Light, Auto
+const THEMES = { dark: 'Dark', light: 'Light', auto: 'Auto' };
+const themeMq = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme() {
+  const dark = ui.theme === 'dark' || (ui.theme === 'auto' && themeMq.matches) || isDashView();
+  document.documentElement.classList.toggle('dark', dark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#1b1f35' : '#2f6fed');
+  const b = document.getElementById('themeBtn');
+  if (b) {
+    b.textContent = THEMES[ui.theme];
+    b.title = 'Theme: ' + THEMES[ui.theme] + (ui.theme === 'auto' ? ' (follows your system)' : '') + '. Click to change.';
+  }
+}
+
+function cycleTheme() {
+  const keys = Object.keys(THEMES);
+  ui.theme = keys[(keys.indexOf(ui.theme) + 1) % keys.length];
+  saveUi();
+  applyTheme();
+}
+
+if (themeMq.addEventListener) themeMq.addEventListener('change', applyTheme);
+else if (themeMq.addListener) themeMq.addListener(applyTheme);
+
 // ---------------------------------------------------------------- Journal (free-form entries and quick person updates)
 const jDrafts = {};
 const jRevealed = new Set();
@@ -6435,6 +7232,8 @@ function applyData(data) {
   pevents = (data.events || []).filter((r) => r.id).map(normPEvent);
   seen = (data.seen || []).filter((r) => r.id).map(normSeen);
   journal = (data.journal || []).filter((r) => r.id).map(normJournal);
+  dashboards = (data.dashboards || []).filter((r) => r.id).map(normDash);
+  tiles = (data.tiles || []).filter((r) => r.id).map(normTile);
   slackCaptures = (data.slackCaptures || []).filter((r) => r.key).map((r) => ({ key: String(r.key), threadKey: String(r.threadKey || ''), permalink: String(r.permalink || ''), author: String(r.author || ''), text: String(r.text || ''), capturedAt: String(r.capturedAt || '') }));
   slackSummaries = (data.slackSummaries || []).filter((r) => r.key).map((r) => ({ key: r.key, summary: String(r.summary || ''), decisions: jsonList(r.decisions), questions: jsonList(r.questions), at: r.at || '' }));
   overlayPending();
@@ -6454,9 +7253,9 @@ async function load(quiet) {
   let fresh = false;
   try {
     const data = await withTimeout(api.load(), 20000);
-    const sig = JSON.stringify([data.threads, data.items, data.projects, data.lists, data.requests, data.sessions, data.coordThreads, data.acks, data.sync, data.slackThreads, data.slackSuggestions, data.slackSummaries, data.slackCaptures, data.flags, data.prs, data.focus, data.docs, data.imports, data.edits, data.people, data.events, data.seen, data.journal]);
+    const sig = JSON.stringify([data.threads, data.items, data.projects, data.lists, data.requests, data.sessions, data.coordThreads, data.acks, data.sync, data.slackThreads, data.slackSuggestions, data.slackSummaries, data.slackCaptures, data.flags, data.prs, data.focus, data.docs, data.imports, data.edits, data.people, data.events, data.seen, data.journal, data.dashboards, data.tiles]);
     if (!quiet || sig !== lastSig || wasOffline) {
-      applyData({ threads: data.threads, items: data.items, projects: data.projects, lists: data.lists, requests: data.requests, sessions: data.sessions, coordThreads: data.coordThreads, acks: data.acks, sync: data.sync, slackThreads: data.slackThreads, slackSuggestions: data.slackSuggestions, slackSummaries: data.slackSummaries, slackCaptures: data.slackCaptures, flags: data.flags, prs: data.prs, focus: data.focus, docs: data.docs, imports: data.imports, people: data.people, events: data.events, seen: data.seen, journal: data.journal, sheetUrl: data.meta && data.meta.sheetUrl });
+      applyData({ threads: data.threads, items: data.items, projects: data.projects, lists: data.lists, requests: data.requests, sessions: data.sessions, coordThreads: data.coordThreads, acks: data.acks, sync: data.sync, slackThreads: data.slackThreads, slackSuggestions: data.slackSuggestions, slackSummaries: data.slackSummaries, slackCaptures: data.slackCaptures, flags: data.flags, prs: data.prs, focus: data.focus, docs: data.docs, imports: data.imports, people: data.people, events: data.events, seen: data.seen, journal: data.journal, dashboards: data.dashboards, tiles: data.tiles, sheetUrl: data.meta && data.meta.sheetUrl });
       applyEdits(data.edits || []);
       saveCache();
       fresh = true;
