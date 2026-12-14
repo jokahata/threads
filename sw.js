@@ -1,4 +1,4 @@
-const CACHE = 'threads-bits-20261213';
+const CACHE = 'threads-queue-20261213';
 const SHELL = ['./', './index.html', './pwa.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

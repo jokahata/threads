@@ -949,6 +949,40 @@ body.dash-resizing, body.dash-resizing * { cursor: nwse-resize !important; }
 .dt-x { flex: none; border: 0; background: none; color: #8c90ad; padding: 0 4px; font-size: 15px; line-height: 1; opacity: 0; }
 .dt-todo:hover .dt-x, .dt-trow:hover .dt-x { opacity: 1; }
 .dt-x:hover { color: #ff7aa2; background: none; }
+.dq-score { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 2px 0 8px; }
+.dq-n { font-size: 18px; font-weight: 800; color: #fff; min-width: 14px; display: inline-block; }
+.dq-n.dq-bump { animation: dqBump .5s cubic-bezier(.3,1.6,.5,1); }
+.dq-bar { flex: 1; height: 6px; border-radius: 3px; background: #2c3152; overflow: hidden; }
+.dq-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--a), var(--b)); transition: width .4s cubic-bezier(.3,1.4,.5,1); }
+.dq-list { display: flex; flex-direction: column; }
+.dt-todo.dq-card { padding: 7px 8px; margin-top: 6px; border-radius: 10px; background: #232846; border: 1px solid #2c3152; overflow: hidden; transition: opacity .2s; }
+.dq-card.dq-k1 { opacity: .9; }
+.dq-card.dq-k2 { opacity: .72; }
+.dq-card.dq-k3 { opacity: .55; }
+.dt-todo.dq-card.dq-top { margin-top: 0; padding: 12px 10px; font-size: 15px; background: linear-gradient(135deg, color-mix(in srgb, var(--a) 24%, #1c2038), color-mix(in srgb, var(--b) 24%, #1c2038));
+  border-color: color-mix(in srgb, var(--a) 60%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--a) 30%, transparent); }
+.dq-top .dt-ttext { font-size: 15px; font-weight: 600; color: #fff; }
+.dq-check { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid var(--a); background: transparent; cursor: pointer; transition: transform .12s, background .12s; }
+.dq-top .dq-check { width: 28px; height: 28px; border-width: 2.5px; }
+.dq-check:hover { background: linear-gradient(135deg, var(--a), var(--b)); transform: scale(1.1); }
+.dq-card.dq-going { animation: dqPop .45s ease forwards; pointer-events: none; }
+.dq-card.dq-going .dq-check { background: linear-gradient(135deg, var(--a), var(--b)); }
+.dq-top.dq-promote, .dq-clear.dq-promote { animation: dqPromote .5s cubic-bezier(.3,1.5,.5,1); }
+.dq-clear { text-align: center; padding: 18px 0 14px; font-size: 20px; font-weight: 800; background: linear-gradient(90deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dq-add { margin-top: 8px; }
+.dq-mute { flex: none; border: 0; background: none; padding: 0 2px; font-size: 13px; line-height: 1; opacity: .5; cursor: pointer; }
+.dq-mute.on, .dq-mute:hover { opacity: 1; background: none; }
+.dq-chip { flex: none; border: 0; background: #2c3152; color: #b9bdd8; border-radius: 999px; padding: 1px 7px; font-size: 11px; white-space: nowrap; }
+.dq-chip:hover { background: #363c63; color: #fff; }
+.dt-x.dq-rep { font-size: 13px; }
+.dq-p { position: fixed; z-index: 9999; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; animation: dqBurst .65s cubic-bezier(.2,.7,.3,1) forwards; }
+.dq-plus { position: fixed; z-index: 9999; font: 800 15px/1 system-ui, sans-serif; pointer-events: none; animation: dqFloat .85s ease-out forwards; }
+@keyframes dqPop { 0% { transform: none; } 30% { transform: scale(1.04); filter: brightness(1.45); } 100% { transform: translateX(26px) scale(.96); opacity: 0; } }
+@keyframes dqPromote { 0% { transform: translateY(8px) scale(.95); } 60% { transform: translateY(-2px) scale(1.02); } 100% { transform: none; } }
+@keyframes dqBump { 0% { transform: scale(1.7); color: var(--a); } 100% { transform: none; } }
+@keyframes dqBurst { from { transform: translate(-50%, -50%) scale(1); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.3); opacity: 0; } }
+@keyframes dqFloat { from { transform: translate(-50%, -60%); opacity: 1; } to { transform: translate(-50%, -260%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dq-card, .dq-n, .dq-bar i, .dq-promote { animation: none !important; transition: none !important; } }
 .dt-done-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 6px; }
 .dt-done-bar .linkish { padding: 0; font-size: 12px; }
 .dt-md { cursor: text; font-size: 13px; min-height: 100%; }
@@ -1571,6 +1605,7 @@ function firstLine(s) { return String(s).split('\n')[0]; }
 
 function render() {
   if (dashMove && dashMove.started) { dashRenderPending = true; return; }
+  resetChores();
   const keep = {};
   document.querySelectorAll('input[data-focus], textarea[data-focus]').forEach((el) => { if (el.type !== 'checkbox' && !el.dataset.pp && el.value !== el.defaultValue) keep[el.dataset.focus] = el.value; });
   const active = document.activeElement;
@@ -6582,21 +6617,213 @@ function dueChip(due) {
   return '<span class="dchip ' + cls + '" title="Due ' + esc(dateLabel(due, true)) + '">' + esc(n === 0 ? 'today' : n === -1 ? 'tomorrow' : dateLabel(due)) + '</span>';
 }
 
-function todosTileHtml(t) {
-  const all = itemsOf(t.id, 'tiletodo');
-  const open = all.filter((i) => !i.done);
-  const done = all.filter((i) => i.done);
-  const row = (i) => '<div class="dt-todo' + (i.done ? ' done' : '') + '" data-todo="' + i.id + '" data-tile="' + t.id + '">'
+// Repeat controls shared by both todo layouts: a chip when set, a cycle button on hover.
+function repeatBits(i) {
+  const r = i.meta.repeat;
+  const back = i.done && r ? choreBack(i) : '';
+  return (r ? '<button type="button" class="dq-chip" data-action="dash-todo-repeat" data-id="' + i.id + '" title="Repeats ' + esc(repeatLabel(i)) + '. Click to change.">&#8635; ' + esc(repeatLabel(i)) + (back ? ', back ' + esc(back) : '') + '</button>'
+    : '<button type="button" class="dt-x dq-rep" data-action="dash-todo-repeat" data-id="' + i.id + '" title="Make it repeat (daily, weekdays, weekly)">&#8635;</button>');
+}
+
+function todoRowHtml(t, i) {
+  return '<div class="dt-todo' + (i.done ? ' done' : '') + '" data-todo="' + i.id + '" data-tile="' + t.id + '">'
     + (i.done ? '<span class="dt-gripgap"></span>' : '<span class="grip" draggable="true" data-drag="tiletodo" data-id="' + i.id + '" data-tile="' + t.id + '" title="Drag to reorder"></span>')
     + '<input type="checkbox" data-action="dash-todo-check" data-id="' + i.id + '"' + (i.done ? ' checked' : '') + '>'
     + '<span class="dt-ttext">' + linkify(i.text) + '</span>'
+    + repeatBits(i)
     + '<button type="button" class="dt-x" data-action="dash-todo-del" data-id="' + i.id + '" title="Delete">&times;</button></div>';
+}
+
+function doneBarHtml(t, done) {
+  if (!done.length) return '';
+  const clearable = done.some((i) => !i.meta.repeat);
+  return '<div class="dt-done-bar"><button type="button" class="linkish" data-action="dash-done-toggle" data-id="' + t.id + '">' + (dashDoneOpen.has(t.id) ? '&#9662; ' : '&#9656; ') + done.length + ' done</button>'
+    + (clearable ? '<span class="muted">-</span><button type="button" class="linkish" data-action="dash-clear" data-id="' + t.id + '" title="Removes finished todos (repeating ones stay)">Clear</button>' : '') + '</div>'
+    + (dashDoneOpen.has(t.id) ? '<div class="dt-todos">' + done.map((i) => todoRowHtml(t, i)).join('') + '</div>' : '');
+}
+
+function todosTileHtml(t) {
+  if (t.config.layout === 'queue') return queueTileHtml(t);
+  const all = itemsOf(t.id, 'tiletodo');
+  const open = all.filter((i) => !i.done);
+  const done = all.filter((i) => i.done);
   return '<input class="dt-add" data-dash="todo-add" data-tile="' + t.id + '" data-focus="dt-add:' + t.id + '" placeholder="Add a todo (Enter)" autocomplete="off" enterkeyhint="done">'
-    + '<div class="dt-todos">' + open.map(row).join('') + '</div>'
+    + '<div class="dt-todos">' + open.map((i) => todoRowHtml(t, i)).join('') + '</div>'
     + (!all.length ? '<div class="dt-empty">Nothing yet.</div>' : '')
-    + (done.length ? '<div class="dt-done-bar"><button type="button" class="linkish" data-action="dash-done-toggle" data-id="' + t.id + '">' + (dashDoneOpen.has(t.id) ? '&#9662; ' : '&#9656; ') + done.length + ' done</button>'
-      + '<span class="muted">-</span><button type="button" class="linkish" data-action="dash-clear" data-id="' + t.id + '">Clear</button></div>'
-      + (dashDoneOpen.has(t.id) ? '<div class="dt-todos">' + done.map(row).join('') + '</div>' : '') : '');
+    + doneBarHtml(t, done);
+}
+
+// ---- Queue layout: the top card is the one to do; finishing it pops, bursts and the rest squish up.
+let dqPromote = '';
+let dqBump = '';
+const doneToday = (i) => i.done && i.meta.doneDay === todayYmd();
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function queueTileHtml(t) {
+  const all = itemsOf(t.id, 'tiletodo');
+  const open = all.filter((i) => !i.done);
+  const done = all.filter((i) => i.done);
+  const today = done.filter(doneToday).length;
+  const pct = today + open.length ? Math.round(100 * today / (today + open.length)) : 0;
+  const card = (i, k) => '<div class="dt-todo dq-card' + (k === 0 ? ' dq-top' + (dqPromote === t.id ? ' dq-promote' : '') : ' dq-k' + Math.min(k, 3)) + '" data-todo="' + i.id + '" data-tile="' + t.id + '">'
+    + '<span class="grip" draggable="true" data-drag="tiletodo" data-id="' + i.id + '" data-tile="' + t.id + '" title="Drag to reorder"></span>'
+    + '<button type="button" class="dq-check" data-action="dash-todo-check" data-id="' + i.id + '" title="Done"></button>'
+    + '<span class="dt-ttext">' + linkify(i.text) + '</span>'
+    + repeatBits(i)
+    + '<button type="button" class="dt-x" data-action="dash-todo-del" data-id="' + i.id + '" title="Delete">&times;</button></div>';
+  return '<div class="dq-score"><span class="dq-n' + (dqBump === t.id ? ' dq-bump' : '') + '">' + today + '</span><span class="muted">done today</span>'
+    + '<span class="dq-bar" title="' + pct + '% of today"><i style="width:' + pct + '%"></i></span><span class="muted">' + open.length + ' left</span>'
+    + '<button type="button" class="dq-mute' + (t.config.sound ? ' on' : '') + '" data-action="dash-sound" data-id="' + t.id + '" data-v="' + (t.config.sound ? 'off' : 'on') + '" title="' + (t.config.sound ? 'Sound and buzz on. Click to mute.' : 'Muted. Click for sound and buzz.') + '">' + (t.config.sound ? '&#128266;' : '&#128263;') + '</button></div>'
+    + (open.length ? '<div class="dq-list">' + open.map(card).join('') + '</div>'
+      : today ? '<div class="dq-clear' + (dqBump === t.id ? ' dq-promote' : '') + '">All clear</div>' : '<div class="dt-empty">Nothing queued. Add something below.</div>')
+    + '<input class="dt-add dq-add" data-dash="todo-add" data-tile="' + t.id + '" data-focus="dt-add:' + t.id + '" placeholder="+ Add to the queue (Enter)" autocomplete="off" enterkeyhint="done">'
+    + doneBarHtml(t, done);
+}
+
+function setTodoDone(i, done) {
+  i.done = done;
+  i.meta = Object.assign({}, i.meta);
+  if (done) { i.meta.doneAt = now(); i.meta.doneDay = todayYmd(); } else { delete i.meta.doneAt; delete i.meta.doneDay; }
+  saveItem(i);
+}
+
+// Burst of particles and a "+1" at the check button; drawn on <body> so re-renders don't cut it off.
+function dqBurst(x, y, colors, big) {
+  const n = big ? 26 : 14;
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('span');
+    const ang = (Math.PI * 2 * k) / n + Math.random() * 0.4;
+    const dist = (big ? 60 : 34) + Math.random() * (big ? 70 : 30);
+    p.className = 'dq-p';
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.background = colors[k % 2];
+    p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 750);
+  }
+  const plus = document.createElement('span');
+  plus.className = 'dq-plus';
+  plus.textContent = '+1';
+  plus.style.left = x + 'px';
+  plus.style.top = y + 'px';
+  plus.style.color = colors[0];
+  document.body.appendChild(plus);
+  setTimeout(() => plus.remove(), 900);
+}
+
+let dqAudio = null;
+function dqChime(last) {
+  try {
+    dqAudio = dqAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = last ? [660, 880, 1320] : [740, 1110];
+    notes.forEach((f, k) => {
+      const o = dqAudio.createOscillator();
+      const g = dqAudio.createGain();
+      const at = dqAudio.currentTime + k * 0.07;
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.12, at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+      o.connect(g).connect(dqAudio.destination);
+      o.start(at);
+      o.stop(at + 0.25);
+    });
+  } catch (e) { /* no audio: fine */ }
+}
+
+function completeTodo(i, btn) {
+  const t = tileById(i.threadId);
+  const card = btn && btn.closest('.dq-card');
+  if (!t || !card || reduceMotion()) {
+    setTodoDone(i, true);
+    if (t && t.config.layout === 'queue') dqBump = t.id;
+    render();
+    dqBump = '';
+    return;
+  }
+  if (card.dataset.going) return;
+  card.dataset.going = '1';
+  const wasTop = card.classList.contains('dq-top');
+  const last = itemsOf(t.id, 'tiletodo').filter((x) => !x.done).length === 1;
+  const r = btn.getBoundingClientRect();
+  dqBurst(r.left + r.width / 2, r.top + r.height / 2, t.color, last);
+  if (t.config.sound) dqChime(last);
+  if (t.config.sound && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(last ? [12, 40, 18] : 12); } catch (e) { /* ignore */ } }
+  card.classList.add('dq-going');
+  card.style.height = card.offsetHeight + 'px';
+  setTimeout(() => {
+    card.style.transition = 'height .28s cubic-bezier(.4,0,.2,1), padding .28s, margin .28s';
+    card.style.height = '0px';
+    card.style.paddingTop = '0px';
+    card.style.paddingBottom = '0px';
+    card.style.marginTop = '0px';
+  }, 200);
+  setTimeout(() => {
+    setTodoDone(i, true);
+    dqBump = t.id;
+    if (wasTop) dqPromote = t.id;
+    render();
+    dqBump = '';
+    dqPromote = '';
+  }, 500);
+}
+
+// ---- Repeating todos (chores): a finished one comes back on its next scheduled day.
+const REPEAT_CYCLE = ['', 'daily', 'weekdays', 'weekly'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function repeatLabel(i) {
+  const r = i.meta.repeat;
+  return r === 'weekly' ? DOW[num(i.meta.repeatDay, 0)] + 's' : r || '';
+}
+
+function repeatsOn(i, d) {
+  const r = i.meta.repeat;
+  const w = d.getDay();
+  return r === 'daily' || (r === 'weekdays' && w > 0 && w < 6) || (r === 'weekly' && w === num(i.meta.repeatDay, -1));
+}
+
+function choreDue(i, today) {
+  const from = i.meta.doneDay || ymdOf(i.updated);
+  if (!from || from >= today) return false;
+  const d = pDay(from);
+  for (let k = 0; k < 8; k++) {
+    d.setDate(d.getDate() + 1);
+    if (ymd(d) > today) return false;
+    if (repeatsOn(i, d)) return true;
+  }
+  return true;
+}
+
+function choreBack(i) {
+  const d = new Date();
+  for (let k = 1; k <= 7; k++) {
+    d.setDate(d.getDate() + 1);
+    if (repeatsOn(i, d)) return k === 1 ? 'tomorrow' : DOW[d.getDay()];
+  }
+  return '';
+}
+
+// Runs before each render: brings back chores whose day has come. Writes only when something resets.
+function resetChores() {
+  const today = todayYmd();
+  items.forEach((i) => {
+    if (i.kind === 'tiletodo' && i.done && i.meta.repeat && choreDue(i, today)) {
+      i.done = false;
+      saveItem(i);
+    }
+  });
+}
+
+function cycleRepeat(i) {
+  const next = REPEAT_CYCLE[(REPEAT_CYCLE.indexOf(i.meta.repeat || '') + 1) % REPEAT_CYCLE.length];
+  i.meta = Object.assign({}, i.meta);
+  if (next) i.meta.repeat = next; else delete i.meta.repeat;
+  if (next === 'weekly') i.meta.repeatDay = new Date().getDay(); else delete i.meta.repeatDay;
+  saveItem(i);
 }
 
 function notesTileHtml(t) {
@@ -6642,6 +6869,9 @@ function tileMenuHtml(t) {
     + '<div class="dt-custom"><span class="muted">Custom</span><input type="color" data-dash="c0" data-tile="' + t.id + '" value="' + t.color[0] + '"><input type="color" data-dash="c1" data-tile="' + t.id + '" value="' + t.color[1] + '"></div>'
     + '<div class="dt-mlabel">Header</div>' + seg('dash-style', 'style', t.style, { line: 'Accent line', filled: 'Filled' })
     + '<div class="dt-mlabel">Width</div>' + seg('dash-width', 'w', widthKey, { S: 'S', M: 'M', L: 'L', XL: 'XL' })
+    + (t.kind === 'todos' ? '<div class="dt-mlabel">Layout</div>' + seg('dash-layout', 'layout', c.layout === 'queue' ? 'queue' : 'list', { list: 'List', queue: 'Queue' })
+      + '<div class="dt-mlabel">New todos repeat</div>' + seg('dash-repeat-new', 'repeatNew', c.repeatNew || '', { '': 'Never', daily: 'Daily', weekdays: 'Weekdays' })
+      + (c.layout === 'queue' ? '<div class="dt-mlabel">Sound and buzz when done</div>' + seg('dash-sound', 'sound', c.sound ? 'on' : 'off', { off: 'Off', on: 'On' }) : '') : '')
     + (t.kind === 'threads' ? '<div class="dt-mlabel">Show</div>' + seg('dash-tmode', 'mode', c.mode === 'filter' ? 'filter' : 'pick', { pick: 'Picked threads', filter: 'Filter' })
       + (c.mode === 'filter' ? '<div class="dt-filters">'
         + sel('tf-status', c.status || '', [['', 'Any status'], ['open', 'Open (not done)']].concat(STATUSES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])))
@@ -6657,7 +6887,7 @@ function tileHtml(t) {
   return '<section class="dash-tile style-' + t.style + (dashMenu === t.id ? ' menu-open' : '') + '" data-tile="' + t.id + '" data-kind="' + t.kind + '" style="grid-column:' + (t.x + 1) + ' / span ' + t.w + ';grid-row:' + (t.y + 1) + ' / span ' + t.h + ';--a:' + t.color[0] + ';--b:' + t.color[1] + ';--h:' + t.h + '">'
     + '<div class="dt-head" data-tile-move="' + t.id + '">'
     + '<button type="button" class="dt-dot" data-action="dash-menu" data-id="' + t.id + '" title="Tile settings"></button>'
-    + '<span class="dt-kind">' + DASH_KINDS[t.kind] + '</span>'
+    + '<span class="dt-kind">' + (t.kind === 'todos' && t.config.layout === 'queue' ? 'Queue' : DASH_KINDS[t.kind]) + '</span>'
     + (dashRenaming === t.id ? '<input class="dt-title-input" data-dash="title" data-tile="' + t.id + '" data-focus="dt-title:' + t.id + '" value="' + esc(t.title) + '" placeholder="' + esc(tileTitle(Object.assign({}, t, { title: '' }))) + '" autocomplete="off">'
       : '<span class="dt-title" data-action="dash-rename" data-id="' + t.id + '" title="Click to rename">' + esc(tileTitle(t)) + '</span>')
     + '<span class="dt-count">' + (count === '' ? '' : count) + '</span></div>'
@@ -6676,7 +6906,7 @@ function dashPageHtml() {
       : '<button type="button" class="dash-board' + (cur && d.id === cur.id ? ' on' : '') + '" data-action="dash-open" data-id="' + d.id + '">' + esc(d.name || 'Untitled') + '</button>')).join('') + '</div>'
     + '<button type="button" class="dash-new" data-action="dash-new">+ New dashboard</button>'
     + (cur ? '<div class="dash-board-tools"><button type="button" class="linkish" data-action="dash-rename-board">Rename</button><button type="button" class="linkish danger" data-action="dash-delete-board">Delete</button></div>' : '')
-    + '<div class="dash-side-h">Add tile</div><div class="dash-add">' + Object.keys(DASH_KINDS).map((k) => '<button type="button" data-action="dash-add" data-kind="' + k + '">+ ' + DASH_KINDS[k] + '</button>').join('') + '</div></aside>';
+    + '<div class="dash-side-h">Add tile</div><div class="dash-add">' + ['todos', 'queue', 'notes', 'threads'].map((k) => '<button type="button" data-action="dash-add" data-kind="' + k + '">+ ' + (DASH_KINDS[k] || 'Queue') + '</button>').join('') + '</div></aside>';
   if (!cur) return '<div class="dash-page">' + side + '<div class="dash-scroll"><div class="dash-empty"><b>No dashboards yet.</b><span class="muted">Make one, then add Todos, Notes and Threads tiles you can place anywhere.</span><button type="button" class="primary" data-action="dash-new">+ New dashboard</button></div></div></div>';
   const list = placeUnplaced(cur.id);
   const size = canvasSize(list);
@@ -6706,13 +6936,15 @@ function newDashboard() {
 }
 
 function addTile(kind) {
+  const queue = kind === 'queue';
+  if (queue) kind = 'todos';
   let cur = currentDash();
   if (!cur) cur = newDashboard();
   const list = placeUnplaced(cur.id);
-  const [w, h] = DASH_SIZES[kind];
+  const [w, h] = queue ? [6, 12] : DASH_SIZES[kind];
   const spot = firstFree(list, w, h);
   const t = normTile({ id: uid(), dashboard: cur.id, kind, position: list.reduce((m, x) => Math.max(m, x.position + 1), 0), x: spot.x, y: spot.y, w, h,
-    color: DASH_PRESETS[list.length % DASH_PRESETS.length].join(','), style: 'line', config: kind === 'threads' ? { mode: 'pick', picks: [] } : kind === 'notes' ? { text: '' } : {}, created: now() });
+    color: DASH_PRESETS[list.length % DASH_PRESETS.length].join(','), style: 'line', config: kind === 'threads' ? { mode: 'pick', picks: [] } : kind === 'notes' ? { text: '' } : queue ? { layout: 'queue' } : {}, created: now() });
   tiles.push(t);
   saveTile(t);
   dashMenu = '';
@@ -6780,7 +7012,10 @@ function addTodo(tid, el) {
   const text = el.value.trim();
   if (!text) return;
   const list = itemsOf(tid, 'tiletodo');
-  const i = normItem({ id: uid(), threadId: tid, kind: 'tiletodo', text, done: false, position: list.reduce((m, x) => Math.max(m, x.position + 1), 0), created: now() });
+  const t = tileById(tid);
+  const rpt = t && t.config.repeatNew;
+  const i = normItem({ id: uid(), threadId: tid, kind: 'tiletodo', text, done: false, position: list.reduce((m, x) => Math.max(m, x.position + 1), 0), created: now(),
+    meta: rpt ? { repeat: rpt } : {} });
   items.push(i);
   saveItem(i);
   el.value = '';
@@ -6832,13 +7067,14 @@ function dashAction(action, el) {
   if (action === 'dash-todo-check') {
     const i = itemById(id);
     if (!i) return;
-    i.done = !i.done;
-    saveItem(i);
+    if (!i.done) return completeTodo(i, el);
+    setTodoDone(i, false);
     return render();
   }
+  if (action === 'dash-todo-repeat') { const i = itemById(id); if (i) cycleRepeat(i); return render(); }
   if (action === 'dash-todo-del') { const i = itemById(id); return i && (removeItems([i]), render()); }
   if (action === 'dash-done-toggle') { if (dashDoneOpen.has(id)) dashDoneOpen.delete(id); else dashDoneOpen.add(id); return render(); }
-  if (action === 'dash-clear') { const done = itemsOf(id, 'tiletodo').filter((i) => i.done); if (done.length) removeItems(done); return render(); }
+  if (action === 'dash-clear') { const done = itemsOf(id, 'tiletodo').filter((i) => i.done && !i.meta.repeat); if (done.length) removeItems(done); return render(); }
   if (action === 'dash-open-thread') return openThreadFromDash(id);
   const t = tileById(el.dataset.tile || id);
   if (!t) return;
@@ -6851,6 +7087,9 @@ function dashAction(action, el) {
   if (action === 'dash-width') { const before = boxesOf(t.dashboard); t.w = DASH_WIDTHS[el.dataset.v] || t.w; commitLayout(t.dashboard, t, before); return render(); }
   if (action === 'dash-tmode') { t.config.mode = el.dataset.v === 'filter' ? 'filter' : 'pick'; if (!t.config.picks) t.config.picks = []; saveTile(t); return render(); }
   if (action === 'dash-fit') { fitTile(t); return render(); }
+  if (action === 'dash-layout') { t.config.layout = el.dataset.v === 'queue' ? 'queue' : 'list'; saveTile(t); return render(); }
+  if (action === 'dash-repeat-new') { if (el.dataset.v) t.config.repeatNew = el.dataset.v; else delete t.config.repeatNew; saveTile(t); return render(); }
+  if (action === 'dash-sound') { t.config.sound = el.dataset.v === 'on'; if (t.config.sound) dqChime(false); saveTile(t); return render(); }
   if (action === 'dash-delete-tile') return deleteTile(t);
 }
 
