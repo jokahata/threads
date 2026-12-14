@@ -257,6 +257,16 @@ select.status { appearance: none; border: 0; border-radius: 999px; padding: 2px 
 .col h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: flex; justify-content: space-between; }
 .list { display: flex; flex-direction: column; gap: 1px; min-height: 30px; border-radius: 6px; }
 .list .empty { color: var(--muted); font-size: 12px; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; text-align: center; }
+.panel.bits-panel { grid-template-columns: 1fr; }
+.bits { border-right: 0; max-width: 900px; }
+.bit-mark { flex: none; width: 16px; text-align: center; font-weight: 700; color: var(--idea); line-height: 20px; }
+.bit-mark:not(.dec)::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); vertical-align: middle; }
+.item.bit.k-decision { border-left: 0; }
+.bits-add { color: var(--muted); font-size: 12px; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; cursor: text; }
+.bits-add:hover { color: var(--text); border-color: var(--muted); }
+.cmb-text { width: 100%; min-height: 72px; resize: vertical; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px 10px; box-sizing: border-box; overflow: hidden; }
+.cmb-hint { display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.cmb-hint code { background: var(--soft); padding: 0 4px; border-radius: 4px; }
 .panel-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; }
 
 .item { display: flex; gap: 6px; align-items: flex-start; padding: 4px 6px; border-radius: 6px; position: relative; }
@@ -1599,6 +1609,9 @@ function render() {
   if (boardPid) requestAnimationFrame(drawBoardArrows);
   if (peopleView) ppAfterRender();
   if (dashView) dashAfterRender();
+  const cmbEl = cmbEdit && document.querySelector('textarea[data-cmb]');
+  if (cmbEl) bitsSize(cmbEl);
+  else if (cmbEdit && !threadById(cmbEdit.tid)) cmbEdit = null;
 
   Object.keys(keep).forEach((k) => {
     const el = document.querySelector('[data-focus="' + k + '"]');
@@ -2114,7 +2127,7 @@ function threadHtml(t, inDetail) {
 function panelHtml(t) {
   const backlinks = items.filter((i) => i.threadId !== t.id && i.refs.includes(t.id));
   return linkStripHtml(threadLinks(t.id), 'thread:' + t.id, autoSessions(t.slug))
-    + '<div class="panel">' + Object.keys(KINDS).map((k) => columnHtml(t, k)).join('') + '</div>'
+    + '<div class="panel bits-panel">' + bitsHtml(t) + '</div>'
     + '<div class="panel-foot">'
     + '<label class="due-field">Due <input type="date" data-action="set-due" value="' + (t.due || '') + '"></label>'
     + '<label class="due-field">Project <select data-action="set-project"><option value="">None</option>'
@@ -2137,21 +2150,254 @@ function panelHtml(t) {
     + '</div>';
 }
 
-function columnHtml(t, kind) {
-  const list = itemsOf(t.id, kind);
-  const key = 'add:' + t.id + ':' + kind;
-  const field = kind === 'task'
-    ? '<input data-add="task" data-focus="' + key + '" placeholder="Add subtask" enterkeyhint="done" autocomplete="off">'
-    : '<textarea rows="1" data-add="' + kind + '" data-focus="' + key + '" placeholder="' + (kind === 'note' ? 'Add note' : 'Record decision') + '"></textarea>';
-  const add = '<form class="add-form" data-add-form="' + kind + '">' + field + '<button type="submit" class="add-btn">Add</button></form>';
-  const count = kind === 'task' && list.length ? list.filter((i) => i.done).length + '/' + list.length : (list.length || '');
-  return '<div class="col">'
-    + '<h3><span>' + KINDS[kind] + '</span><span>' + count + '</span></h3>'
-    + (NEWEST_FIRST[kind] ? add : '')
-    + '<div class="list" data-list="' + kind + '" data-thread="' + t.id + '">'
-    + (list.length ? list.map(itemHtml).join('') : '<div class="empty">Nothing yet, or drop here</div>')
+// ---- Combined text: a thread's subtasks, notes and decisions in one field ----
+// One line per item: "[ ] subtask", "[x] done subtask", "! decision", anything else is a note.
+// Lines indented two spaces continue the item above (multi-line notes). Items keep their ids
+// (so links, due dates, refs and Slack details survive) when their line is unchanged or edited in place.
+const CMB_RANK = { task: 0, note: 1, decision: 2 };
+let cmbEdit = null; // { tid, text, before: snapshot of the thread's items when editing started }
+let cmbTimer = null;
+const isBit = (i) => CMB_RANK[i.kind] !== undefined;
+
+// Items in display order. Until the field is first saved, old threads have overlapping per-kind
+// positions; those show grouped like the old columns (subtasks, notes, decisions).
+function threadBits(tid) {
+  const list = items.filter((i) => i.threadId === tid && isBit(i));
+  const unique = new Set(list.map((i) => i.position)).size === list.length;
+  return list.sort(unique ? (a, b) => a.position - b.position
+    : (a, b) => CMB_RANK[a.kind] - CMB_RANK[b.kind] || a.position - b.position);
+}
+
+const bitNorm = (s) => String(s).replace(/\r/g, '').replace(/^\s+/, '').replace(/\s+$/, '');
+
+function bitLines(i) {
+  const lines = bitNorm(i.text).split('\n');
+  let first = lines[0];
+  if (i.kind === 'task') first = (i.done ? '[x] ' : '[ ] ') + first;
+  else if (i.kind === 'decision') first = '! ' + first;
+  else if (/^([-*]\s*)?\[[ xX]?\]|^[!\\]/.test(first)) first = '\\' + first;
+  return [first].concat(lines.slice(1).map((l) => '  ' + l));
+}
+
+function bitsText(tid) { return threadBits(tid).map((i) => bitLines(i).join('\n')).join('\n'); }
+
+function parseBits(text) {
+  const out = [];
+  let cur = null;
+  String(text).replace(/\r/g, '').split('\n').forEach((line) => {
+    if (cur && /^( {2}|\t)/.test(line)) { cur.lines.push(line.replace(/^( {2}|\t)/, '')); return; }
+    if (!line.trim()) { cur = null; return; }
+    const s = line.trim();
+    let m;
+    if ((m = s.match(/^(?:[-*]\s*)?\[([ xX]?)\]\s*(.*)$/))) cur = { kind: 'task', done: m[1].toLowerCase() === 'x', lines: [m[2]] };
+    else if ((m = s.match(/^!\s*(.*)$/))) cur = { kind: 'decision', done: false, lines: [m[1]] };
+    else cur = { kind: 'note', done: false, lines: [s.replace(/^\\/, '')] };
+    out.push(cur);
+  });
+  return out.map((b) => ({ kind: b.kind, done: b.done, text: bitNorm(b.lines.join('\n')) })).filter((b) => b.text);
+}
+
+const bitCopy = (i) => Object.assign({}, i, { refs: i.refs.slice(), meta: Object.assign({}, i.meta) });
+
+// Applies the text to the thread's items. final=false (autosave while typing) never deletes, so a
+// line cut and pasted elsewhere keeps its item. Returns the deleted items.
+function applyBits(tid, text, final) {
+  const t = threadById(tid);
+  if (!t) return [];
+  const old = threadBits(tid);
+  const want = parseBits(text);
+  const match = want.map(() => null);
+  const used = new Set();
+  const take = (w, ok) => {
+    const o = old.find((x) => !used.has(x) && bitNorm(x.text) === w.text && ok(x));
+    if (o) used.add(o);
+    return o || null;
+  };
+  want.forEach((w, k) => { match[k] = take(w, (x) => x.kind === w.kind); });
+  want.forEach((w, k) => { if (!match[k]) match[k] = take(w, () => true); });
+  // An edited line keeps the leftover item whose text is most like it (a rewrite becomes a new item).
+  const pairs = [];
+  want.forEach((w, k) => {
+    if (match[k]) return;
+    old.forEach((x) => {
+      if (used.has(x)) return;
+      const score = bitSim(bitNorm(x.text), w.text) + (x.kind === w.kind ? 0.05 : 0);
+      if (score >= 0.5) pairs.push([score, k, x]);
+    });
+  });
+  pairs.sort((a, b) => b[0] - a[0]).forEach(([, k, x]) => {
+    if (match[k] || used.has(x)) return;
+    match[k] = x;
+    used.add(x);
+  });
+  let changed = false;
+  want.forEach((w, k) => {
+    const i = match[k];
+    const done = w.kind === 'task' && w.done;
+    if (!i) {
+      const n = normItem({ id: uid(), threadId: tid, kind: w.kind, text: w.text, done, position: k, created: now() });
+      items.push(n);
+      saveItem(n);
+      changed = true;
+      return;
+    }
+    const content = i.kind !== w.kind || bitNorm(i.text) !== w.text || i.done !== done;
+    if (!content && i.position === k) return;
+    i.position = k;
+    if (content) {
+      i.kind = w.kind;
+      i.text = w.text;
+      i.done = done;
+      saveItem(i);
+    } else queueUpsert('Items', i);
+    changed = true;
+  });
+  const gone = final ? old.filter((x) => !used.has(x)) : [];
+  if (gone.length) {
+    const ids = new Set(gone.map((x) => x.id));
+    items = items.filter((i) => !ids.has(i.id));
+    gone.forEach((x) => queueDelete('Items', x.id));
+  }
+  if ((changed || gone.length) && !t.title) saveThread(t);
+  return gone;
+}
+
+// Similarity of two texts, 0..1 (shared character pairs).
+function bitSim(a, b) {
+  const grams = (str) => {
+    const m = new Map();
+    const v = str.toLowerCase().replace(/\s+/g, ' ');
+    for (let i = 0; i < v.length - 1; i++) m.set(v.slice(i, i + 2), (m.get(v.slice(i, i + 2)) || 0) + 1);
+    return m;
+  };
+  const A = grams(a);
+  const B = grams(b);
+  let both = 0;
+  let total = 0;
+  A.forEach((n, g) => { total += n; both += Math.min(n, B.get(g) || 0); });
+  B.forEach((n) => { total += n; });
+  return total ? 2 * both / total : 0;
+}
+
+function startBits(tid, caretItem) {
+  if (cmbEdit) {
+    if (cmbEdit.tid === tid) return;
+    finishBits(true);
+  }
+  if (editingItem) commitEdit(false);
+  const list = threadBits(tid);
+  const body = bitsText(tid);
+  const text = body ? body + '\n' : '';
+  let caret = text.length;
+  if (caretItem) {
+    let off = 0;
+    for (const i of list) {
+      const lines = bitLines(i);
+      if (i.id === caretItem) { caret = off + lines[0].length; break; }
+      off += lines.join('\n').length + 1;
+    }
+  }
+  cmbEdit = { tid, text, before: list.map(bitCopy) };
+  pendingFocus = 'cmb:' + tid;
+  render();
+  const el = document.querySelector('textarea[data-cmb]');
+  if (el) {
+    bitsSize(el);
+    el.setSelectionRange(caret, caret);
+  }
+}
+
+function finishBits(quiet) {
+  if (!cmbEdit) return;
+  clearTimeout(cmbTimer);
+  const { tid, text, before } = cmbEdit;
+  cmbEdit = null;
+  const had = new Set(before.map((x) => x.id));
+  const gone = applyBits(tid, text, true).filter((x) => had.has(x.id)).length;
+  if (gone) {
+    undoAction = () => {
+      const ids = new Set(before.map((x) => x.id));
+      items.filter((i) => i.threadId === tid && isBit(i) && !ids.has(i.id)).forEach((i) => queueDelete('Items', i.id));
+      items = items.filter((i) => !ids.has(i.id) && !(i.threadId === tid && isBit(i)));
+      before.forEach((x) => { const c = bitCopy(x); items.push(c); queueUpsert('Items', c); });
+    };
+    showToast('Removed ' + gone + (gone === 1 ? ' line' : ' lines'));
+  }
+  if (!quiet) render();
+}
+
+function bitsSize(el) {
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + 2) + 'px';
+}
+
+function bitsInput(el) {
+  if (!cmbEdit) return;
+  cmbEdit.text = el.value;
+  bitsSize(el);
+  clearTimeout(cmbTimer);
+  cmbTimer = setTimeout(() => { if (cmbEdit) applyBits(cmbEdit.tid, cmbEdit.text, false); }, 1500);
+}
+
+function bitsKey(e) {
+  const el = e.target;
+  if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+    e.preventDefault();
+    return finishBits();
+  }
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || el.selectionStart !== el.selectionEnd) return;
+  // Subtask lines continue as subtasks; Enter on an empty "[ ]" line ends the run.
+  const v = el.value;
+  const p = el.selectionStart;
+  const ls = v.lastIndexOf('\n', p - 1) + 1;
+  const line = v.slice(ls, p);
+  const rest = v.slice(p).split('\n')[0];
+  if (/^\s*([-*]\s*)?\[[ xX]?\]\s*$/.test(line) && !rest.trim()) {
+    e.preventDefault();
+    el.setRangeText('', ls, p, 'end');
+  } else if (/^\s*([-*]\s*)?\[[ xX]?\]\s*\S/.test(line)) {
+    e.preventDefault();
+    el.setRangeText('\n[ ] ', p, p, 'end');
+  } else return;
+  bitsInput(el);
+}
+
+function bitRowHtml(i) {
+  if (editingItem === i.id) return editorHtml(i);
+  const meta = [];
+  if (i.kind !== 'task' && i.created) meta.push('<span>' + stamp(i.created) + '</span>');
+  if (i.kind === 'task' && i.due) meta.push('<span class="chip due' + (isOverdue(i.due, i.done) ? ' overdue' : '') + '">Due ' + fmtDay(i.due) + '<button data-action="clear-item-due" title="Clear date">x</button></span>');
+  if (i.link) meta.push('<a class="chip" href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(shortUrl(i.link)) + '</a>');
+  i.refs.forEach((r) => {
+    const t = threadById(r);
+    meta.push('<span class="chip ref" data-goto="' + r + '">' + esc(t ? t.title || 'Untitled' : 'missing') + '</span>');
+  });
+  const mark = i.kind === 'task' ? '<input type="checkbox" data-action="check"' + (i.done ? ' checked' : '') + '>'
+    : i.kind === 'decision' ? '<span class="bit-mark dec" title="Decision">!</span>' : '<span class="bit-mark" title="Note"></span>';
+  return '<div class="item bit k-' + i.kind + (i.done ? ' done' : '') + '" data-item="' + i.id + '">'
+    + '<span class="grip" draggable="true" data-drag="item" data-id="' + i.id + '" title="Drag to reorder or onto another thread"></span>'
+    + mark
+    + '<div class="body" data-action="bits-edit" title="Click to edit as text"><div class="text">' + linkify(i.text) + '</div>'
+    + (meta.length ? '<div class="meta">' + meta.join('') + '</div>' : '')
     + '</div>'
-    + (NEWEST_FIRST[kind] ? '' : add)
+    + '<button class="x" data-action="edit-item" title="Link, due date, linked threads">&hellip;</button>'
+    + '<button class="x" data-action="delete-item" title="Delete">x</button>'
+    + '</div>';
+}
+
+function bitsHtml(t) {
+  if (cmbEdit && cmbEdit.tid === t.id) {
+    return '<div class="col bits cmb-edit">'
+      + '<textarea class="cmb-text" data-cmb="' + t.id + '" data-focus="cmb:' + t.id + '" rows="3" placeholder="[ ] a subtask&#10;! a decision&#10;anything else is a note">' + esc(cmbEdit.text) + '</textarea>'
+      + '<div class="cmb-hint"><span><code>[ ]</code> subtask, <code>[x]</code> done, <code>!</code> decision, anything else is a note. Indent 2 spaces to continue a line. Esc or click away to finish.</span>'
+      + '<button class="primary" data-action="bits-done">Done</button></div></div>';
+  }
+  const list = threadBits(t.id);
+  const tasks = list.filter((i) => i.kind === 'task');
+  return '<div class="col bits">'
+    + (tasks.length ? '<h3><span>Subtasks, notes, decisions</span><span>' + tasks.filter((i) => i.done).length + '/' + tasks.length + '</span></h3>' : '')
+    + '<div class="list" data-list="mixed" data-thread="' + t.id + '">' + list.map(bitRowHtml).join('') + '</div>'
+    + '<div class="bits-add" data-action="bits-edit">' + (list.length ? '+ Add or edit as text' : 'Click to write subtasks, notes and decisions') + '</div>'
     + '</div>';
 }
 
@@ -2261,9 +2507,11 @@ function addItem(threadId, kind, text) {
   text = text.trim();
   if (!text) return;
   const sibs = itemsOf(threadId, kind);
-  const position = NEWEST_FIRST[kind]
-    ? sibs.reduce((m, i) => Math.min(m, i.position), 1) - 1
-    : sibs.reduce((m, i) => Math.max(m, i.position), -1) + 1;
+  const position = isBit({ kind }) && threadById(threadId)
+    ? threadBits(threadId).reduce((m, i) => Math.max(m, i.position), -1) + 1
+    : NEWEST_FIRST[kind]
+      ? sibs.reduce((m, i) => Math.min(m, i.position), 1) - 1
+      : sibs.reduce((m, i) => Math.max(m, i.position), -1) + 1;
   const i = normItem({ id: uid(), threadId, kind, text, done: false, position, created: now() });
   items.push(i);
   saveItem(i);
@@ -4435,6 +4683,7 @@ function moveItem(id, dest) {
   if (dest.kind !== 'entry' && dest.threadId && listById(dest.threadId)) dest = Object.assign({}, dest, { kind: 'entry' });
   if (dest.kind === 'entry' && !listById(dest.threadId)) dest = Object.assign({}, dest, { kind: 'task' });
   if (i.meta.divider && (dest.threadId || dest.kind !== 'scratch')) return render();
+  if (dest.kind === 'mixed' || (isBit(dest) && threadById(dest.threadId))) return moveBit(i, dest);
   const list = itemsOf(dest.threadId, dest.kind).filter((x) => x !== i);
   let idx;
   if (dest.targetId) {
@@ -4453,6 +4702,34 @@ function moveItem(id, dest) {
   if (moved) {
     saveItem(i);
     renumber(itemsOf(fromThread, fromKind), (r) => queueUpsert('Items', r));
+  }
+  render();
+}
+
+// Moves an item within or into a thread's combined list (subtasks, notes and decisions share one order).
+function moveBit(i, dest) {
+  const fromThread = i.threadId;
+  const fromKind = i.kind;
+  const kind = dest.kind !== 'mixed' ? dest.kind : isBit(i) ? i.kind : 'task';
+  const list = threadBits(dest.threadId).filter((x) => x !== i);
+  let idx = list.length;
+  if (dest.targetId) {
+    idx = list.findIndex((x) => x.id === dest.targetId);
+    if (idx < 0) idx = list.length;
+    else if (!dest.before) idx += 1;
+  }
+  list.splice(idx, 0, i);
+  const moved = i.threadId !== dest.threadId || i.kind !== kind;
+  i.threadId = dest.threadId;
+  i.kind = kind;
+  if (kind !== 'task') i.done = false;
+  renumber(list, (r) => queueUpsert('Items', r));
+  if (moved) {
+    saveItem(i);
+    if (fromThread !== dest.threadId) {
+      if (isBit({ kind: fromKind }) && threadById(fromThread)) renumber(threadBits(fromThread), (r) => queueUpsert('Items', r));
+      else renumber(itemsOf(fromThread, fromKind), (r) => queueUpsert('Items', r));
+    }
   }
   render();
 }
@@ -4785,6 +5062,10 @@ document.addEventListener('click', (e) => {
     exitNote();
     if (!e.target.closest('[data-action]')) return;
   }
+  if (cmbEdit && !e.target.closest('.cmb-edit')) {
+    finishBits();
+    if (!e.target.closest('[data-action]')) return;
+  }
   if (dashMenu && !e.target.closest('.dt-menu, [data-action="dash-menu"]')) {
     dashMenu = '';
     if (!e.target.closest('[data-action]')) return render();
@@ -4977,6 +5258,11 @@ document.addEventListener('click', (e) => {
     pendingFocus = 'title:' + tid;
     return render();
   }
+  if (action === 'bits-edit') {
+    if (window.getSelection && String(getSelection()).length) return;
+    return startBits(tid, iid);
+  }
+  if (action === 'bits-done') return finishBits();
   if (action === 'check') {
     const i = itemById(iid);
     i.done = actEl.checked;
@@ -5238,6 +5524,7 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pp) return peopleInput(el);
   if (el.dataset && el.dataset.dash) return dashInput(el);
+  if (el.dataset && el.dataset.cmb) return bitsInput(el);
   if (el.dataset && el.dataset.action === 'focus-mins-input' && focusDraft) {
     focusDraft.minutes = Number(el.value) || 60;
     const btn = document.querySelector('#focusPanel .focus-start');
@@ -5269,6 +5556,7 @@ document.addEventListener('keydown', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pp) return peopleKey(e);
   if (el.dataset && el.dataset.dash) return dashKey(e);
+  if (el.dataset && el.dataset.cmb) return bitsKey(e);
   if (docView && e.key === 'Escape') return closeDoc();
   const enterSaves = e.key === 'Enter' && !e.shiftKey && !e.isComposing;
   if (el.classList && el.classList.contains('ladd') && e.key === 'Escape' && laddOpen) {
@@ -5408,6 +5696,10 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('focusout', (e) => {
   if (rendering) return;
   const el = e.target;
+  if (el.dataset && el.dataset.cmb) {
+    setTimeout(() => { if (cmbEdit && !rendering && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.cmb)) finishBits(); }, 0);
+    return;
+  }
   if (el.classList && el.classList.contains('title-input') && editingThread) {
     setTimeout(() => { if (editingThread && !rendering) commitTitle(editingThread, el.value, false); }, 0);
     return;
@@ -5489,6 +5781,7 @@ function syncSoon() {
 
 window.addEventListener('focus', syncSoon);
 document.addEventListener('visibilitychange', syncSoon);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cmbEdit) applyBits(cmbEdit.tid, cmbEdit.text, false); });
 
 setInterval(() => {
   if (!editingItem && !editingThread && !drag && !dashMove && document.activeElement === document.body) render();
